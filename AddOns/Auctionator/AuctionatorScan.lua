@@ -68,15 +68,40 @@ end
 
 -- Torment versions share their name with the normal item (gems, glyphs, gear ...): only the item id tells them
 -- apart (version n = n x 1,000,000 + the item's id). 0 for the normal item.
-function Atr_EB_Tier (link)
-	local id = type (link) == "string" and tonumber (link:match ("item:(%d+)"));
-	return (id and id >= 1000000) and math.floor (id / 1000000) or 0, id;
+-- What each version is called: the number in the id is a version, not the Torment level (on Ebonhold version 4
+-- is "Torment X"). The name is read from the game itself - the item's own tooltip says it ("Torment X") - the
+-- first time an item of that version is seen, so new or renamed versions need no change here. Only items the
+-- game already knows are read (asking for an unknown one can stall the client).
+local gTierName = {};
+local tierTip;
+local function LearnTierName (tier, id)
+	if (gTierName[tier] or not GetItemInfo (id)) then return; end
+	if (not tierTip) then
+		tierTip = CreateFrame ("GameTooltip", "Atr_EB_TierTip", nil, "GameTooltipTemplate");
+		tierTip:SetOwner (WorldFrame, "ANCHOR_NONE");
+	end
+	tierTip:ClearLines ();
+	tierTip:SetHyperlink ("item:"..id);
+	for i = 2, math.min (5, tierTip:NumLines () or 0) do
+		local fs = _G["Atr_EB_TierTipTextLeft"..i];
+		local t = fs and fs:GetText ();
+		local name = t and t:match ("^Torment ([IVXLC]+)$");
+		if (name) then gTierName[tier] = name; return; end
+	end
 end
 
--- the text a list shows after the name of a Torment version
+function Atr_EB_Tier (link)
+	local id = type (link) == "string" and tonumber (link:match ("item:(%d+)"));
+	local tier = (id and id >= 1000000) and math.floor (id / 1000000) or 0;
+	if (tier > 0) then pcall (LearnTierName, tier, id); end
+	return tier, id;
+end
+
+-- the text a list shows after the name of a Torment version: the name the game gives it, or "version n" until
+-- an item of that version has been seen
 function Atr_EB_TierLabel (tier)
 	if (not tier or tier == 0) then return ""; end
-	return " |cFFFF7F3F(Torment "..tier..")|r";
+	return " |cFFFF7F3F("..(gTierName[tier] and ("Torment "..gTierName[tier]) or ("Torment version "..tier))..")|r";
 end
 
 -----------------------------------------

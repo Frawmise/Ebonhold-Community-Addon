@@ -28,6 +28,77 @@ local function check(parent, name, text, x, y, get, set, tip)
   return cb
 end
 
+local function createDropdown(parent, name, width, choices, get, set)
+  local dropdown = CreateFrame("Frame", name, parent, "UIDropDownMenuTemplate")
+  UIDropDownMenu_SetWidth(dropdown, width)
+  UIDropDownMenu_Initialize(dropdown, function()
+    for _, choice in ipairs(choices) do
+      local action, text = choice[1], choice[2]
+      local info = UIDropDownMenu_CreateInfo()
+      info.text = text
+      info.value = action
+      info.checked = get() == action
+      info.func = function()
+        set(action)
+        UIDropDownMenu_SetText(dropdown, text)
+      end
+      UIDropDownMenu_AddButton(info)
+    end
+  end)
+  local function refreshText()
+    local action = get()
+    for _, choice in ipairs(choices) do
+      if choice[1] == action then UIDropDownMenu_SetText(dropdown, choice[2]); break end
+    end
+  end
+  dropdown:HookScript("OnShow", refreshText)
+  refreshText()
+  return dropdown
+end
+
+local function buildQualityActions()
+  local frame = CreateFrame("Frame", "EBCardPickerQualityActions", UIParent)
+  frame:SetSize(354, 420)
+  frame:SetPoint("CENTER")
+  frame:SetFrameStrata("DIALOG")
+  frame:SetToplevel(true)
+  frame:EnableMouse(true)
+  frame:SetBackdrop({ bgFile = "Interface\\DialogFrame\\UI-DialogBox-Background-Dark",
+    edgeFile = "Interface\\DialogFrame\\UI-DialogBox-Border", tile = true, tileSize = 32, edgeSize = 32,
+    insets = { left = 11, right = 12, top = 12, bottom = 11 } })
+  frame:Hide()
+  tinsert(UISpecialFrames, frame:GetName())
+
+  local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
+  close:SetPoint("TOPRIGHT", -4, -4)
+  close:SetScript("OnClick", function() frame:Hide() end)
+  label(frame, "Fallback actions by item quality", 20, -18, "GameFontNormal")
+  label(frame, "Disenchant comes before Pick. Ties use vendor value.\nUnlisted quality covers any quality without its own row.", 20, -42)
+
+  local function actionDropdown(id, name, y, choices, get, set)
+    label(frame, name, 26, y - 9)
+    local dropdown = createDropdown(frame, "EBCardPickerQualityAction" .. id, 150, choices, get, set)
+    dropdown:SetPoint("TOPLEFT", 138, y)
+  end
+
+  local pickOrPass = { { "take", "Pick" }, { "pass", "Pass" } }
+  local withDisenchant = { pickOrPass[1], pickOrPass[2], { "de", "Disenchant" } }
+  for index, quality in ipairs(ns.FALLBACK_QUALITIES) do
+    local key, name = quality[1], quality[2]
+    local choices = ns.QualityCanDisenchant(key) and withDisenchant or pickOrPass
+    actionDropdown(index, name, -74 - (index - 1) * 30, choices,
+      function() return ns.FallbackAction(ns.db().fallbackActions, key) end,
+      function(action) ns.db().fallbackActions[key] = action end)
+  end
+  actionDropdown("Otherwise", "Otherwise", -356,
+    { { "random", "Pick randomly" }, { "manual", "Pick manually" }, { "pass", "Pass" } },
+    function() return ns.db().qualityOtherwise end,
+    function(action) ns.db().qualityOtherwise = action end)
+  label(frame, "When Disenchant is unavailable and no card is set to Pick.", 26, -390)
+
+  return frame
+end
+
 local rows = {}
 local function refreshRules()
   local d = ns.db()
@@ -58,7 +129,7 @@ local function build()
   if built then return end
   built = true
   local d = ns.db()
-  label(panel, "Ebonhold Card Picker", 16, -16, "GameFontNormalLarge")
+  label(panel, "Ebonhold Card Picker " .. (GetAddOnMetadata(ADDON, "Version") or ""), 16, -16, "GameFontNormalLarge")
   label(panel, "Picks your loot cards by the list below, top first, and says why. Ebonhold's own \"Card Loot Setting\"\n(right-click your portrait) must be \"Always choose\" so the cards come to the window.", 16, -40)
 
   label(panel, "Mode:", 16, -80, "GameFontNormal")
@@ -79,7 +150,7 @@ local function build()
 
   check(panel, "EBCardPickerForceDE", "Force disenchant", 16, -103,
     function() return ns.db().forceDisenchant end, function(v) ns.db().forceDisenchant = v end,
-    "Prefer Disenchant over every loot rule. Assisted marks the button, Auto clicks it. A single disenchantable card always uses Disenchant.")
+    "Prefer Disenchant over every loot rule and fallback. Assisted marks the button, Auto clicks it.")
   check(panel, "EBCardPickerRandomNoDE", "Random pick if nothing can be disenchanted", 171, -103,
     function() return ns.db().noDisenchant == "random" end,
     function(v) ns.db().noDisenchant = v and "random" or "menu" end,
@@ -132,48 +203,68 @@ local function build()
     _G[self:GetName() .. "Text"]:SetText(("Upgrade: at least +%d item levels"):format(v))
   end)
 
-for _, control in ipairs({ slider, gain }) do
-  local caption = _G[control:GetName() .. "Text"]
-  caption:ClearAllPoints()
-  caption:SetPoint("BOTTOMLEFT", control, "TOPLEFT", 0, 2)
-  caption:SetJustifyH("LEFT")
-end
+  for _, control in ipairs({ slider, gain }) do
+    local caption = _G[control:GetName() .. "Text"]
+    caption:ClearAllPoints()
+    caption:SetPoint("BOTTOMLEFT", control, "TOPLEFT", 0, 2)
+    caption:SetJustifyH("LEFT")
+  end
 
   y = y - 88
-  -- when nothing on the list matches: a button that steps through the four choices
-  local FALLBACKS = {
-    { "value", "take the card that sells for the most", "Only if \"Highest vendor price\" is ticked; otherwise the choice is yours." },
-    { "disenchant", "disenchant the best card I can", "Uses the Disenchant button under a card (your Enchanting skill is high enough). If no card can be disenchanted: the card that sells for the most." },
-    { "pass", "pass (take none)", "Uses the Pass button: the cards are lost and the next choice comes." },
-    { "me", "leave the choice to me", "The cards stay up for you to choose." },
+  local fallbacks = {
+    { "by_quality", "use an action for each item quality" },
+    { "pass", "pass (take none)" },
+    { "me", "leave the choice to me" },
   }
-  local fbLabel = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-  fbLabel:SetPoint("TOPLEFT", 20, y - 4); fbLabel:SetText("When nothing on the list matches:")
-  local fb = CreateFrame("Button", "EBCardPickerFallback", panel, "UIPanelButtonTemplate")
-  fb:SetSize(280, 22); fb:SetPoint("LEFT", fbLabel, "RIGHT", 10, 0)
-  local function fbIndex() for i, f in ipairs(FALLBACKS) do if f[1] == ns.db().fallback then return i end end return 1 end
-  local function fbShow() fb:SetText(FALLBACKS[fbIndex()][2]) end
-  fb:SetScript("OnShow", fbShow)
-  fb:SetScript("OnClick", function(self)
-    ns.db().fallback = FALLBACKS[fbIndex() % #FALLBACKS + 1][1]; fbShow()
-    if GameTooltip:IsOwned(self) then self:GetScript("OnEnter")(self) end
+  local fbLabel = label(panel, "When nothing on the list matches:", 20, y - 4, "GameFontHighlight")
+  local refreshFallback
+  local fb = createDropdown(panel, "EBCardPickerFallback", 248, fallbacks,
+    function() return ns.db().fallback end,
+    function(action)
+      ns.db().fallback = action
+      refreshFallback()
+    end)
+  fb:SetPoint("TOPLEFT", fbLabel, "TOPRIGHT", -4, 9)
+
+  local qualityActions
+  local configure = CreateFrame("Button", "EBCardPickerConfigureQuality", panel, "UIPanelButtonTemplate")
+  configure:SetSize(182, 22)
+  configure:SetPoint("TOPLEFT", fb, "TOPLEFT", 16, -32)
+  configure:SetText("Set actions by quality...")
+  configure:SetScript("OnClick", function()
+    if ns.db().fallback ~= "by_quality" then return end
+    qualityActions = qualityActions or buildQualityActions()
+    qualityActions:Show()
+    qualityActions:Raise()
   end)
-  fb:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText("Click to change", 1, 1, 1)
-    GameTooltip:AddLine(FALLBACKS[fbIndex()][3], 0.8, 0.8, 0.8, true)
-    GameTooltip:Show()
+  panel:SetScript("OnHide", function()
+    if qualityActions then qualityActions:Hide() end
   end)
-  fb:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  fbShow()
-  check(panel, "EBCardPickerOpen", "Auto: open waiting choices by itself (the glowing bag on the player frame)", 16, y - 26,
+
+  local openWaiting = check(panel, "EBCardPickerOpen", "Auto: open waiting choices by itself (the glowing bag on the player frame)", 16, y - 32,
     function() return ns.db().openWaiting end, function(v) ns.db().openWaiting = v end,
     "Out of combat only, and not for two minutes after you close the cards yourself.")
-  check(panel, "EBCardPickerChat", "A chat line for every pick", 16, y - 52,
+  local chat = check(panel, "EBCardPickerChat", "A chat line for every pick", 16, y - 58,
     function() return ns.db().chat end, function(v) ns.db().chat = v end)
   local logBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
-  logBtn:SetSize(140, 22); logBtn:SetPoint("TOPLEFT", 20, y - 84); logBtn:SetText("Decision log")
+  logBtn:SetSize(140, 22); logBtn:SetPoint("TOPLEFT", 320, y - 84); logBtn:SetText("Decision log")
   logBtn:SetScript("OnClick", function() ns.ShowLog() end)
+
+  refreshFallback = function()
+    local byQuality = ns.db().fallback == "by_quality"
+    if byQuality then
+      configure:Show()
+    else
+      configure:Hide()
+      if qualityActions then qualityActions:Hide() end
+    end
+    local gap = byQuality and 26 or 0
+    openWaiting:ClearAllPoints()
+    openWaiting:SetPoint("TOPLEFT", 16, y - 32 - gap)
+    chat:ClearAllPoints()
+    chat:SetPoint("TOPLEFT", 16, y - 58 - gap)
+  end
+  refreshFallback()
 end
 
 panel:SetScript("OnShow", function() build(); refreshRules() end)

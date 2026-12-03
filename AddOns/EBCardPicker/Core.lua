@@ -25,19 +25,27 @@ ns.RULES = {
   { key = "upgrade",   label = "Item level upgrade",               tip = "Gear this character can use, with a higher item level than what it wears in that slot (the weaker of two rings, trinkets or weapons)." },
   { key = "tome",      label = "Tome of Echo",                     tip = "Tomes of Echo (an Echo you haven't discovered first, when Project Ebonhold reports it)." },
   { key = "orb",       label = "Orbs",                             tip = "Orbs." },
-  { key = "value",     label = "Highest vendor price",             tip = "The card that sells for the most gold. Last resort." },
 }
 ns.RULE = {}
 for _, r in ipairs(ns.RULES) do ns.RULE[r.key] = r end
 
+ns.FALLBACK_QUALITIES = {
+  { 0, "Poor" }, { 1, "Common" }, { 2, "Uncommon" }, { 3, "Rare" },
+  { 4, "Epic" }, { 5, "Legendary" }, { 6, "Artifact" }, { 7, "Heirloom" },
+  { "other", "Unlisted quality" },
+}
+local qualityKeys = {}
+for _, quality in ipairs(ns.FALLBACK_QUALITIES) do qualityKeys[quality[1]] = true end
+
 local DEFAULTS = {
   mode = "suggest",            -- off / suggest / auto
   delay = 0.6,                 -- seconds the cards stay up before an automatic pick
-  order = { "affix", "legendary", "mark", "upgrade", "tome", "orb", "value" },
-  on = { affix = true, legendary = true, mark = true, upgrade = true, tome = true, orb = false, value = true },
+  order = { "affix", "legendary", "mark", "upgrade", "tome", "orb" },
+  on = { affix = true, legendary = true, mark = true, upgrade = true, tome = true, orb = false },
   minGain = 1,                 -- item levels an upgrade must gain
-  fallback = "value",          -- when no rule matches: "value" (take the best to sell), "disenchant" (disenchant the best
-                               -- card that can be, else take the best to sell), "pass" (take none) or "me" (my choice)
+  fallback = "me",             -- by_quality / pass / me
+  fallbackActions = { [4] = "de" }, -- unconfigured qualities default to Pass
+  qualityOtherwise = "manual",    -- when all requested Disenchants are unavailable
   forceDisenchant = false,
   noDisenchant = "menu",       -- when forced disenchant is unavailable: "menu" or "random"
   openWaiting = true,          -- in Auto: open the waiting choices (the glowing bag) by itself, out of combat
@@ -51,10 +59,12 @@ local function db()
     if d[k] == nil then d[k] = type(v) == "table" and copy(v) or v end
   end
   -- Migrate saved priority lists without changing the order of the remaining rules.
-  if d.on.build ~= nil then d.on.build = nil end
+  d.on.build, d.on.value = nil, nil
   for i = #d.order, 1, -1 do
-    if d.order[i] == "build" then table.remove(d.order, i) end
+    if d.order[i] == "build" or d.order[i] == "value" then table.remove(d.order, i) end
   end
+  -- Retired fallbacks leave the offer open until the player selects a replacement.
+  if d.fallback ~= "by_quality" and d.fallback ~= "pass" then d.fallback = "me" end
   for _, r in ipairs(ns.RULES) do                 -- rules added in a later version: append them
     local found = false
     for _, k in ipairs(d.order) do if k == r.key then found = true end end
@@ -64,6 +74,16 @@ local function db()
   return d
 end
 ns.db = db
+
+function ns.QualityCanDisenchant(quality)
+  return quality ~= 0 and quality ~= 1
+end
+
+function ns.FallbackAction(actions, quality)
+  local action = actions[qualityKeys[quality] and quality or "other"]
+  if action == "take" or (action == "de" and ns.QualityCanDisenchant(quality)) then return action end
+  return "pass"
+end
 
 -- ---------------------------------------------------------------- item facts
 local scan = CreateFrame("GameTooltip", "EBCardPickerScan", nil, "GameTooltipTemplate")
@@ -173,19 +193,45 @@ function ns.Judge(card)
   end
   if name:find("Orb") then out.orb = { card.count or 1, "orb" } end
   -- vendor price
-  out.value = { (price or 0) * (card.count or 1), price and price > 0 and ("sells for " .. GetCoinText((price or 0) * (card.count or 1), " ")) or "no vendor price" }
+  out.vendorValue = (price or 0) * (card.count or 1)
   return out
 end
 
 local function bestDisenchant(offer, judged, unavailable)
   local best, bestScore
   for i, j in ipairs(judged) do
-    local score = j.value and j.value[1] or 0
-    if offer.cards[i].de and not (unavailable and unavailable[i]) and (not bestScore or score > bestScore) then
+    local score = j.vendorValue or 0
+    if offer.cards[i].de and not (unavailable and unavailable[i])
+      and (not bestScore or score > bestScore) then
       best, bestScore = i, score
     end
   end
   return best
+end
+
+local function chooseByQuality(offer, judged, unavailable, d)
+  local best = {}
+  local blocked = {}
+  for i, item in ipairs(judged) do
+    if item.q == nil then return nil, "item info not loaded yet", judged end
+    local action = ns.FallbackAction(d.fallbackActions, item.q)
+    if action == "de" and (not offer.cards[i].de or (unavailable and unavailable[i])) then
+      blocked[#blocked + 1] = i
+    elseif action ~= "pass" then
+      local previous = best[action]
+      if not previous or item.vendorValue > judged[previous].vendorValue then best[action] = i end
+    end
+  end
+  if best.de then return best.de, "fallback - disenchant " .. judged[best.de].name, judged, "de" end
+  if best.take then return best.take, "fallback - pick " .. judged[best.take].name, judged, "take" end
+  if #blocked == 0 then return 0, "fallback - all cards set to Pass", judged, "pass" end
+  if d.qualityOtherwise == "random" then
+    return blocked[math.random(#blocked)], "fallback - Disenchant unavailable, picked randomly", judged, "take"
+  end
+  if d.qualityOtherwise == "pass" then
+    return 0, "fallback - Disenchant unavailable, pass", judged, "pass"
+  end
+  return nil, "fallback - Disenchant unavailable", judged
 end
 
 -- Returns the card index, reason, judged cards and action. A nil index leaves the choice to the player.
@@ -196,22 +242,19 @@ function ns.Choose(offer, unavailable, waitForItemInfo)
     judged[i] = ns.Judge(c)
     itemInfoMissing = itemInfoMissing or judged[i].unknown
   end
-  local count = #offer.cards
-  local bestDE = bestDisenchant(offer, judged, unavailable)
-  if count == 1 and bestDE then return 1, "disenchant the only card", judged, "de" end
   if d.forceDisenchant then
+    local bestDE = bestDisenchant(offer, judged, unavailable)
     if bestDE then
       if itemInfoMissing and waitForItemInfo then return nil, "item info not loaded yet", judged end
       return bestDE, "force disenchant", judged, "de"
     end
     if d.noDisenchant == "random" then
-      return math.random(count), "no disenchant available - random pick", judged, "take"
+      return math.random(#offer.cards), "no disenchant available - random pick", judged, "take"
     end
   end
-  if count == 1 and not d.forceDisenchant then return 1, "the only card", judged, "take" end
   if itemInfoMissing then return nil, "item info not loaded yet", judged end
   for _, key in ipairs(d.order) do
-    if d.on[key] and key ~= "value" then
+    if d.on[key] then
       local best, bestScore
       for i, j in ipairs(judged) do
         local m = j[key]
@@ -220,15 +263,8 @@ function ns.Choose(offer, unavailable, waitForItemInfo)
       if best then return best, ns.RULE[key].label .. ": " .. judged[best][key][2], judged, "take" end
     end
   end
+  if d.fallback == "by_quality" then return chooseByQuality(offer, judged, unavailable, d) end
   if d.fallback == "pass" then return 0, "nothing on your list - pass", judged, "pass" end
-  if d.fallback == "disenchant" and bestDE then
-    return bestDE, "nothing on your list - disenchant " .. judged[bestDE].name, judged, "de"
-  end
-  if d.on.value and d.fallback ~= "me" then
-    local best, bestScore = 1, -1
-    for i, j in ipairs(judged) do if j.value[1] > bestScore then best, bestScore = i, j.value[1] end end
-    return best, "nothing on your list - " .. judged[best].value[2], judged, "take"
-  end
   return nil, "nothing on your list", judged
 end
 
@@ -394,7 +430,12 @@ runner:SetScript("OnUpdate", function(self, el)
   else
     if cur.action == "de" then btn = cur.pick and de[cur.pick] else btn = pass end
   end
-  if not (btn and btn:IsVisible()) then
+  local canClick = btn and btn:IsVisible()
+  if canClick and cur.action == "de" then
+    local enabled = btn:IsEnabled()
+    canClick = enabled and enabled ~= 0
+  end
+  if not canClick then
     hideMarker()
     -- A flagged card may lack a usable native Disenchant button.
     if cur.action == "de" and not cur.done and now - cur.shownAt >= 1.1 then
