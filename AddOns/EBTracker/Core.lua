@@ -1,15 +1,15 @@
 -- Ebonhold Tracker: core - saved data, settings, events, and the Soul Ash achievement calculations.
 -- For players who know what they want to build and farm for it: recipes to craft with the materials
--- for them, the affixes still to learn, legendary progress, raid bosses still to loot this week on each
+-- for them, the affixes still to learn, raid bosses still to loot this week on each
 -- character, the Call Board weeklies and Death Contracts, and the Soul Ash achievements.
 -- Read-only towards the game: it reads what Ebonhold's own interface is told, and never acts for you.
 local ADDON, ns = ...
-ns.VERSION = "1.4.0"
+ns.VERSION = "1.5.0"
 
 local DEFAULTS = {
   settings = {
     scale = 1.0, locked = false, minimap = true, minimapAngle = 245,
-    comfortAuto = true, comfort = 0, hoursPerDay = 3, chat = true,
+    chat = true,
     tab = "craft", sub = {}, raidWarn = true, tooltip = true, affixLine = "both",
   },
   chars = {}, account = {}, history = {}, pins = {}, wanted = {}, open = {},
@@ -150,23 +150,11 @@ ns.ROMAN = ROMAN
 ns.ROMAN_OF = {}
 for k, v in pairs(ROMAN) do ns.ROMAN_OF[v] = k end
 
--- The Soul Ash achievements and the Torment table come from GuideData.lua (from the player guide).
+-- The Soul Ash achievements (names, bonus, group) come from GuideData.lua (from the player guide). Whether
+-- you have one, and how far along you are, is read from the game.
 function ns.LoadGuide()
   local g = rawget(_G, "EBTrackerGuide")
   ns.ASH = (g and g.ash) or nil
-  ns.HEALTH = { [0] = 1 }
-  for t, v in pairs((g and g.health) or {}) do ns.HEALTH[t] = v end
-end
-
--- Dungeon monster health of a Torment relative to Normal; without the guide table, a gentle guess
-function ns.Health(t)
-  if t == 0 then return 1 end
-  return ns.HEALTH[t] or (1.3 ^ t)
-end
-
-function ns.TormentOf(name)
-  local r = name:match("Torment (%u+)%)?$") or name:match("Torment (%u+):")
-  return r and ROMAN[r] or nil
 end
 
 -- ---------------------------------------------------------------- achievements: find them in game
@@ -248,86 +236,19 @@ function ns.AchProgress(id)
   return p
 end
 
--- ---------------------------------------------------------------- Soul Ash status and "best next"
-
--- Rough hours for a whole achievement of each group, at a comfortable Torment
-local BASE = {
-  ["Levels"] = 2, ["Ascension"] = 12, ["Flawless Ascension"] = 14, ["Runs"] = 10, ["Records"] = 4,
-  ["Slayer"] = 3, ["Classes"] = 12, ["Quests"] = 6, ["Unlocks"] = 1, ["Torment Unlocks"] = 1, ["Torment I to X"] = 6,
-  ["Torment XI to XXX"] = 25, ["The Reaper"] = 2, ["Dungeons"] = 8, ["Skill Tree"] = 2, ["Class Trees"] = 6,
-  ["Torment Crafts"] = 3, ["Professions"] = 5, ["Legendaries"] = 30, ["Tier Sets"] = 12,
-  ["Mounts & Companions"] = 3, ["Mounts, Companions & Titles"] = 3, ["Wealth"] = 4,
-}
-
--- Achievements much bigger than their group's usual size (hours for the whole thing)
-local BIG = {
-  ["One of Each Kind"] = 100, ["Ten Times Tormented"] = 150, ["Legend of Legends"] = 200, ["All Relics"] = 60,
-  ["Full Wardrobe"] = 100, ["Every Tree, Every Class"] = 200, ["Class Tree Complete"] = 25, ["Slayer of All"] = 15,
-  ["Jack of All Trades"] = 15, ["Endless"] = 30, ["Classic Dungeoneer"] = 12, ["Outland Dungeoneer"] = 10,
-  ["Northrend Dungeoneer"] = 10, ["The Circle of the Remnant"] = 3, ["Vault Keeper"] = 2,
-}
-for _, r in ipairs({ "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X" }) do
-  BIG["Master of Torment " .. r] = 40
-end
--- Counters: a typical amount per hour, so the hours follow what's left of the count
-local RATE = {
-  { "^Smelter", 400 }, { "^Gemcutter", 300 }, { "^Brewer", 200 }, { "^Line Cook", 300 }, { "^Fisherman", 150 },
-  { "^Prospector", 150 }, { "^Herb Picker", 150 }, { "^Tanner", 150 }, { "^Frostweaver", 300 },
-  { "^Monster Hunter", 400 }, { "^Answering the Call", 8 }, { "^Dungeons Cleared", 2 }, { "^Quests Completed", 20 },
-  { "^Torment Crafts", 20 }, { "^Class Nodes", 12 }, { "^Marked", 5 }, { "^Reaper Slayer", 0.5 },
-  { "Slayer$", 300 }, { "^Epic Loot", 15 }, { "^Wayfinder", 6 }, { "^Fragment Hunter", 3 },
-  { "^Runs Completed", 0.1 }, { "^Mounts", 2 }, { "^Companions", 4 },
-  -- gold counters count copper, except the Warband Bank (gold); damage and healing in points
-  { "^Piggy Bank", 2000 }, { "^Gold Looted", 3000 * 10000 }, { "^Gold Owned", 3000 * 10000 },
-  { "^Quest Gold", 500 * 10000 }, { "^Sold to Vendors", 1000 * 10000 },
-  { "^Healing Done", 5e7 }, { "^Damage Dealt", 1e8 },
-}
-local function rateOf(name)
-  for _, e in ipairs(RATE) do if name:find(e[1]) then return e[2] end end
-end
-
--- Automatic comfort Torment: the highest Torment you have cleared dungeons on (Classic / Burning Crusade /
--- Wrath Dungeons (Torment N), Master of Torment N); without any clears, two below your highest unlock.
-function ns.ComfortTorment()
-  local s = ns.db.settings
-  if not s.comfortAuto then return s.comfort or 0 end
-  if (ns.highestClear or 0) > 0 then return ns.highestClear end
-  return math.max(0, (ns.highestUnlock or 0) - 2)
-end
-
--- Pace from saved history: units per day for a counter achievement, or nil
-function ns.Pace(name, have)
-  local h = ns.db.history[name]
-  if not h or #h < 2 then return nil end
-  local first = h[1]
-  local days = (time() - first.t) / 86400
-  if days < 0.5 or (have or 0) <= first.v then return nil end
-  return ((have or 0) - first.v) / days
-end
-
-local function remember(name, have)
-  if not have then return end
-  local h = ns.db.history[name] or {}
-  ns.db.history[name] = h
-  local last = h[#h]
-  if last and last.v == have then return end
-  if last and time() - last.t < 3600 then last.v, last.t = have, time() return end
-  h[#h + 1] = { t = time(), v = have }
-  while #h > 30 do table.remove(h, 1) end
-end
+-- ---------------------------------------------------------------- Soul Ash status
 
 -- Everything the Achievements tab shows. Cheap enough to run when the window opens.
 function ns.AshStatus()
   if not ns.ASH then return nil end
   local idx = ns.IndexAchievements()
   local st = { total = 0, max = 0, groups = {}, list = {} }
-  local highest, cleared = 0, 0
   for _, g in ipairs(ns.ASH) do
     local grp = { name = g.group, done = 0, count = #g.list, bonus = 0, max = 0, rows = {} }
     for _, e in ipairs(g.list) do
       local name, bonus, gdesc = e[1], e[2], e[3]
       local ids = idx[name]
-      local r = { name = name, bonus = bonus, group = g.group, torment = ns.TormentOf(name) }
+      local r = { name = name, bonus = bonus, group = g.group }
       if ids then
         local p
         for _, id in ipairs(ids) do
@@ -339,87 +260,24 @@ function ns.AshStatus()
         end
         r.id = p.id
         r.done, r.have, r.need, r.missing, r.desc = p.done, p.have, p.need, p.missing, p.desc or gdesc
-        if p.have and p.need and p.need > 1 then remember(name, p.have) end
       else
-        r.unknown = true
+        r.unknown, r.desc = true, gdesc
       end
       grp.max, st.max = grp.max + bonus, st.max + bonus
-      if r.done then
-        grp.done, grp.bonus, st.total = grp.done + 1, grp.bonus + bonus, st.total + bonus
-        if name:find("^Unlocking Torment") then highest = math.max(highest, r.torment or 0) end
-        if r.torment and (name:find("Dungeons %(Torment") or name:find("^Master of Torment")) then
-          cleared = math.max(cleared, r.torment)
-        end
-      end
+      if r.done then grp.done, grp.bonus, st.total = grp.done + 1, grp.bonus + bonus, st.total + bonus end
       grp.rows[#grp.rows + 1] = r
       st.list[#st.list + 1] = r
     end
     st.groups[#st.groups + 1] = grp
   end
-  ns.highestUnlock, ns.highestClear = highest, cleared
-  st.comfort = ns.ComfortTorment()
-  for _, r in ipairs(st.list) do
-    if not r.done then ns.Score(r, st.comfort) end
-  end
   if ns.debugOn then
     local unknown = {}
     for _, r in ipairs(st.list) do if r.unknown then unknown[#unknown + 1] = r.name end end
-    ns.Debug("soul ash: +%d of +%d, highest unlock %d, highest clear %d, comfort %d, %d not found in game: %s",
-      st.total, st.max, highest, cleared, st.comfort, #unknown, table.concat(unknown, "; "))
-    for i, r in ipairs(ns.BestNext(st, 30)) do
-      ns.Debug("best #%d %s +%d: %s/%s, torment %s, hours %.2f, pace %s, score %.3f%s", i, r.name, r.bonus,
-        tostring(r.have), tostring(r.need), tostring(r.torment), r.hours or 0,
-        r.paceDays and ("%.1fd"):format(r.paceDays) or "-", r.score or 0, r.outOfReach and " (far)" or "")
-    end
+    ns.Debug("soul ash: +%d of +%d, %d not found in game: %s", st.total, st.max, #unknown, table.concat(unknown, "; "))
   end
   ns.db.account.ash = { total = st.total, max = st.max, at = time() }
   return st
 end
-
--- Weighted "how worth it is this": bonus % per estimated hour
-function ns.Score(r, comfort)
-  local base = BIG[r.name] or BASE[r.group] or 5
-  local left = 1
-  if r.have and r.need and r.need > 0 then left = math.max(0.03, 1 - r.have / r.need) end
-  local rate = rateOf(r.name)
-  if rate and r.need and r.need > 1 then
-    base, left = (r.need - (r.have or 0)) / rate, 1        -- counters: hours from what's left of the count
-  elseif rate and not r.have then
-    local target = tonumber((r.name:match("([%d,]+)$") or ""):gsub(",", "") .. "")
-    if target then base = target / rate end
-  end
-  -- Torment both ways: below your comfort Torment things go faster, above it slower (and riskier)
-  local hard = 1
-  if r.torment then
-    hard = (ns.Health(r.torment) / ns.Health(comfort)) ^ 0.8
-    if r.torment > comfort then hard = hard * 1.5 end
-    hard = math.max(0.35, hard)
-    if r.torment > comfort + 5 then r.outOfReach = true end
-  end
-  r.why = { base = base, left = left, hard = hard }
-  local hours = base * left * hard
-  local pace = r.have and r.need and ns.Pace(r.name, r.have)
-  if pace and pace > 0 then
-    r.paceDays = (r.need - r.have) / pace
-    hours = math.min(hours, r.paceDays * (ns.db.settings.hoursPerDay or 3))
-  end
-  r.hours = math.max(0.1, hours)
-  r.score = r.bonus / r.hours
-  if r.outOfReach or r.unknown then r.score = r.score * 0.01 end
-  return r.score
-end
-
-function ns.BestNext(st, n)
-  local open = {}
-  for _, r in ipairs(st.list) do
-    if not r.done then open[#open + 1] = r end
-  end
-  table.sort(open, function(a, b) return (a.score or 0) > (b.score or 0) end)
-  local out = {}
-  for i = 1, math.min(n or 25, #open) do out[i] = open[i] end
-  return out
-end
-
 
 -- ---------------------------------------------------------------- events
 
@@ -446,7 +304,7 @@ SLASH_EBTRACKER1, SLASH_EBTRACKER2 = "/ebt", "/ebtracker"
 SlashCmdList["EBTRACKER"] = function(msg)
   msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
   if msg == "debug" then ns.debugOn = not ns.debugOn; print("Ebonhold Tracker debug " .. (ns.debugOn and "on" or "off")) return end
-  local tab = ({ recipes = "craft", pins = "craft", affix = "affix", affixes = "affix", legendary = "legend", legendaries = "legend",
+  local tab = ({ recipes = "craft", pins = "craft", affix = "affix", affixes = "affix",
                  raid = "raid", raids = "raid", weekly = "week", weeklies = "week", ach = "ach", achievements = "ach" })[msg]
   if tab and ns.Show then ns.Show(tab) elseif ns.Toggle then ns.Toggle() end
 end

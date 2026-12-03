@@ -305,7 +305,7 @@ function ns.RecipeData()
   local hasFixed = fixed and fixed.recipes and next(fixed.recipes)
   local hasLearned = L and next(L.recipes)
   if not hasFixed and not hasLearned then view, viewKey = nil, key; return nil end
-  local v = { recipes = {}, items = {}, makes = {}, built = key, legend = fixed and fixed.legend }
+  local v = { recipes = {}, items = {}, makes = {}, built = key }
   if hasFixed then
     for k, r in pairs(fixed.recipes) do v.recipes[k] = r end
     for k, i in pairs(fixed.items or {}) do v.items[k] = i end

@@ -21,7 +21,7 @@ Each folder is one addon; take only the ones you want, plus what it needs (see "
 
 | Addon | Command | What it does | Needs |
 |---|---|---|---|
-| **EBTracker** - Ebonhold Tracker | `/ebt` | For farming builds: recipe pins with the materials you hold on every character and where vendors sell them; recipes learned from your profession windows and trainers; Call Board profession contracts; affix hunt list and Affix Book; legendary progress; raid bosses looted per character; weeklies and Death Contracts per character; Soul Ash achievements; item tooltip lines | Optional: EBInventory |
+| **EBTracker** - Ebonhold Tracker | `/ebt` | For farming builds: recipe pins with the materials you hold on every character and where vendors sell them; recipes learned from your profession windows and trainers; Call Board profession contracts; affix hunt list and Affix Book; raid bosses looted per character; weeklies and Death Contracts per character; Soul Ash achievements; item tooltip lines | Optional: EBInventory |
 | **EBInventory** - Ebonhold Inventory | - | Remembers what every character of your account holds (worn, bags, bank, Extended Bank, Warband Bank, and what is soulbound). Other addons can ask it: `EBInventory.Count(itemId)`, `EBInventory.CountFor(itemId, character)` | - |
 | **EBCardPicker** - Card Picker | `/cards` | Picks your loot cards (boss loot, gear caches) by your own priorities - missing affix, upgrades, Marks of Torment, legendary pieces - and says why | - |
 | **EBToolbox** - Toolbox | `/ebtb` | A small, movable box of buttons for the Toolbelt tools you own (Bank, Mailbox, Vendor, Anvil ...) and your filled Waystones | - |

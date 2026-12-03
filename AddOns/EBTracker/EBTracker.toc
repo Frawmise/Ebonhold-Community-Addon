@@ -1,20 +1,18 @@
 ## Interface: 30300
 ## Title: Ebonhold Tracker
-## Notes: For when you know what to build and farm for it: recipes to craft with every material counted, affixes to learn, legendary progress, raid bosses still to loot on each character, Call Board weeklies, Death Contracts and the Soul Ash achievements. /ebt
+## Notes: For when you know what to build and farm for it: recipes to craft with every material counted, affixes to learn, raid bosses still to loot on each character, Call Board weeklies, Death Contracts and the Soul Ash achievements. /ebt
 ## Author: Ebonhold Suite
-## Version: 1.4.0
+## Version: 1.5.0
 ## OptionalDeps: ProjectEbonhold, EBInventory
 ## SavedVariables: EBTrackerDB
 
 GuideData.lua
-TrackerData.lua
 Core.lua
 UI.lua
 Achievements.lua
 Weekly.lua
 Raids.lua
 Affixes.lua
-Legendaries.lua
 Vendors.lua
 Learn.lua
 Recipes.lua

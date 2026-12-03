@@ -10,7 +10,7 @@ local C = {
 }
 -- each main tab has its own colour (tab, headers and bars on that page)
 local TAB_COLOR = { ach = { 1.00, 0.78, 0.30, 1 }, week = { 1.00, 0.55, 0.45, 1 }, affix = { 0.70, 0.50, 1.00, 1 },
-                    raid = { 0.40, 0.75, 1.00, 1 }, legend = { 1.00, 0.55, 0.10, 1 }, craft = { 0.45, 0.90, 0.45, 1 },
+                    raid = { 0.40, 0.75, 1.00, 1 }, craft = { 0.45, 0.90, 0.45, 1 },
                     settings = { 0.62, 0.45, 1.00, 1 } }
 ns.TAB_COLOR = TAB_COLOR
 function ns.PageColor() return TAB_COLOR[ns.db and ns.db.settings.tab or "craft"] or C.accent end
@@ -66,11 +66,10 @@ ns.Button = button
 local TABS = {
   { key = "craft", label = "Recipes", subs = { { "pins", "Pinned" }, { "find", "Find a recipe" } } },
   { key = "affix", label = "Affixes", subs = { { "hunt", "Hunt list" }, { "book", "Affix Book" }, { "bags", "In your bags" } } },
-  { key = "legend", label = "Legendaries", subs = {} },
   { key = "raid", label = "Raids", subs = {} },
   { key = "week", label = "Weeklies", subs = { { "char", function() return ns.WeekCharLabel() end,
       menu = function(btn) ns.WeekCharMenu(btn) end, tip = "Right-click to choose a character" }, { "weekly", "All characters" } } },
-  { key = "ach", label = "Achievements", subs = { { "overview", "Overview" }, { "best", "Best next" }, { "all", "All" } } },
+  { key = "ach", label = "Achievements", subs = { { "overview", "Overview" }, { "all", "All" } } },
   { key = "settings", label = "Settings", subs = {}, hidden = true },
 }
 ns.TABS = TABS

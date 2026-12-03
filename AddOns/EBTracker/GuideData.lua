@@ -1,4 +1,4 @@
--- The Soul Ash achievements and the Torment table, from the Project Ebonhold player guide. Fixed data.
+-- The Soul Ash achievements (name, bonus, description) by group, from the Project Ebonhold player guide.
 EBTrackerGuide = {
   ash = {
     { group = "Levels", list = {
@@ -358,5 +358,5 @@ EBTrackerGuide = {
       { "Epic Loot: 10000", 2, "Loot 10000 epic items." },
     } },
   },
-  health = { [1] = 2.7, [2] = 7.3, [3] = 9.5, [4] = 12.3, [5] = 15.8, [6] = 20.5, [7] = 26.5, [8] = 34.2, [9] = 44.2, [10] = 57.1, [11] = 65.7, [12] = 75.5, [13] = 86.9, [14] = 99.9, [15] = 115.0, [16] = 132.0, [17] = 152.0, [18] = 175.0, [19] = 201.0, [20] = 231.0, [21] = 266.0, [22] = 306.0, [23] = 351.0, [24] = 404.0, [25] = 465.0, [26] = 535.0, [27] = 615.0, [28] = 707.0, [29] = 813.0, [30] = 935.0 },
+  health = {  },
 }

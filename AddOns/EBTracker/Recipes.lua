@@ -20,6 +20,27 @@
 local ADDON, ns = ...
 local C = setmetatable({}, { __index = function(_, k) return ns.C[k] end })
 
+-- How many of an item you hold: Ebonhold Inventory (every character's bags, bank, Extended and Warband Bank)
+-- when it is installed, otherwise this character's bags and bank.
+-- how many of an item: total, and "where" text; per character for soulbound things
+function ns.Holding(id)
+  local api = rawget(_G, "EBInventory")
+  if api and api.Count then
+    local total, places = api.Count(id)
+    return total, places
+  end
+  local n = GetItemCount and GetItemCount(id, true) or 0
+  return n, n > 0 and { { where = "bags and bank", n = n } } or {}
+end
+
+local function placesText(places)
+  local bits = {}
+  for _, p in ipairs(places or {}) do bits[#bits + 1] = (p.who and (p.who .. "'s ") or "") .. p.where .. " " .. p.n end
+  return table.concat(bits, ", ")
+end
+ns.PlacesText = placesText
+
+
 local function DATA() return ns.RecipeData and ns.RecipeData() end   -- Learn.lua: the recipes learned in the game
 local function recipe(spell) local d = DATA(); local r = d and d.recipes and d.recipes[spell]; return r end
 -- recipe fields: [1] name, [2] profession, [3] skill, [4] created item, [5] count made, [6] { id, n, id, n, ... }
