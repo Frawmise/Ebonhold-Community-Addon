@@ -1,9 +1,8 @@
--- Ebonhold Tracker: which vendor sells a material, and for how much. Three sources, the first that knows wins:
+-- Ebonhold Tracker: which vendor sells a material, and for how much. Two sources, the first that knows wins:
 --   1. what you saw yourself: every merchant window you open is remembered for the whole account (who, where,
 --      the price, limited stock) - this is Ebonhold's real vendors, custom items included;
 --   2. Informant (part of Auctioneer, when installed): its list of vendor items from the original game, plus
---      the merchants it learned; it loads on demand, so the Tracker loads it the first time it is asked;
---   3. Ebonhold DB's data (TrackerData.lua), when the app has sent it.
+--      the merchants it learned; it loads on demand, so the Tracker loads it the first time it is asked.
 local ADDON, ns = ...
 
 -- ---------------------------------------------------------------- 1. merchants you visited
@@ -77,9 +76,6 @@ function ns.VendorInfo(id)
                limited = (d.limited and d.limited ~= "" and d.limited ~= "0") or nil, source = "Informant" }
     end
   end
-  local data = rawget(_G, "EBTrackerData")
-  local ii = data and data.items and data.items[id]
-  if ii and ii[3] and ii[3] ~= "" then return { names = { ii[3] }, source = "Ebonhold DB" } end
   return nil
 end
 

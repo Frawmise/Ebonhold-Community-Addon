@@ -3,7 +3,7 @@
 -- second box), added once when the game shows the item. Switch: Settings > Item tooltip lines.
 --
 -- Where it comes from: the item itself (GetItemInfo), the recipes the Tracker knows (the ones read from your
--- profession windows and trainers, and Ebonhold DB's), the vendors it knows (Vendors.lua) and your pins.
+-- profession windows and trainers), the vendors it knows (Vendors.lua) and your pins.
 local ADDON, ns = ...
 
 local MUTED = { 0.6, 0.6, 0.65 }

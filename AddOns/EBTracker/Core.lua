@@ -1,5 +1,4 @@
--- Ebonhold Tracker: core - saved data, settings, events, and the Soul Ash achievement calculations
--- (moved here from Ebonhold Planner, 2026-12-01).
+-- Ebonhold Tracker: core - saved data, settings, events, and the Soul Ash achievement calculations.
 -- For players who know what they want to build and farm for it: recipes to craft with the materials
 -- for them, the affixes still to learn, legendary progress, raid bosses still to loot this week on each
 -- character, the Call Board weeklies and Death Contracts, and the Soul Ash achievements.
@@ -151,11 +150,9 @@ ns.ROMAN = ROMAN
 ns.ROMAN_OF = {}
 for k, v in pairs(ROMAN) do ns.ROMAN_OF[v] = k end
 
--- The Soul Ash achievements and the Torment table come from GuideData.lua, which Ebonhold DB
--- writes from the player guide on your PC (nothing of it ships with the addon). An older Ebonhold DB
--- wrote it for Ebonhold Planner: that copy is used until the new one arrives.
+-- The Soul Ash achievements and the Torment table come from GuideData.lua (from the player guide).
 function ns.LoadGuide()
-  local g = rawget(_G, "EBTrackerGuide") or rawget(_G, "EBPlannerGuide")
+  local g = rawget(_G, "EBTrackerGuide")
   ns.ASH = (g and g.ash) or nil
   ns.HEALTH = { [0] = 1 }
   for t, v in pairs((g and g.health) or {}) do ns.HEALTH[t] = v end

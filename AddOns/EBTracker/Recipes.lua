@@ -15,13 +15,12 @@
 -- reagents back) and Endless Craftsmanship (consumables: a chance of one more copy). Hard Worker (faster
 -- crafting) is shown.
 --
--- Recipes and materials are learned in the game (Learn.lua: profession windows and trainers) and, when it has
--- been sent, from TrackerData.lua, which Ebonhold DB writes from its database (vendors: Vendors.lua); none of it
--- ships with the addon. The addon never casts, buys or moves anything.
+-- Recipes and materials are learned in the game (Learn.lua: profession windows and trainers; vendors:
+-- Vendors.lua). The addon never casts, buys or moves anything.
 local ADDON, ns = ...
 local C = setmetatable({}, { __index = function(_, k) return ns.C[k] end })
 
-local function DATA() return ns.RecipeData and ns.RecipeData() end   -- Learn.lua: the game's and Ebonhold DB's recipes
+local function DATA() return ns.RecipeData and ns.RecipeData() end   -- Learn.lua: the recipes learned in the game
 local function recipe(spell) local d = DATA(); local r = d and d.recipes and d.recipes[spell]; return r end
 -- recipe fields: [1] name, [2] profession, [3] skill, [4] created item, [5] count made, [6] { id, n, id, n, ... }
 local function itemInfo(id) local d = DATA(); return d and d.items and d.items[id] end
@@ -509,7 +508,7 @@ ns.pages.craft = function(sub)
   local d = DATA()
   if not (d and d.recipes) then
     ns.Row("Recipes", { header = true })
-    ns.Row("Open a profession window or talk to a profession trainer once, and the Tracker learns its recipes - what they make and their materials. (Ebonhold DB can also send every recipe of the game: 'Send to the Tracker'.)",
+    ns.Row("Open a profession window or talk to a profession trainer once, and the Tracker learns its recipes - what they make and their materials.",
       { color = C.muted, size = 11, wrap = true })
     return
   end

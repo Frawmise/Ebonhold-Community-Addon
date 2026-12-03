@@ -1,9 +1,9 @@
--- Ebonhold Tracker: recipes learned in the game, so the Recipes tab works without Ebonhold DB.
+-- Ebonhold Tracker: the recipes, learned in the game.
 --   a profession window (yours, or one linked in chat): every recipe shown - what it makes, how many, the
 --       materials; and for your own window, which recipes this character knows;
 --   a profession trainer: every recipe it teaches, with the skill it needs.
--- Saved for the whole account (a recipe is the same on every character). When Ebonhold DB's data is there too,
--- both are used; for a recipe in both, what the game showed wins (it is the server's own).
+-- Saved for the whole account (a recipe is the same on every character). If TrackerData.lua holds a recipe list
+-- too, both are used; for a recipe in both, what the game showed wins (it is the server's own).
 -- Nothing here changes the windows: collapsed headers and search filters are left as they are, and only what
 -- they show is read - open a section once and its recipes are learned.
 local ADDON, ns = ...
@@ -298,18 +298,18 @@ ns.TradeScanSteps = { start = startTradeScan, step = stepTradeScan }   -- for th
 -- { recipes, items, makes, built } like TrackerData.lua; rebuilt only when either source changed
 local view, viewKey
 function ns.RecipeData()
-  local app = rawget(_G, "EBTrackerData")
+  local fixed = rawget(_G, "EBTrackerData")
   local L = ns.db and store()
-  local key = tostring(app and app.built) .. ":" .. tostring(L and L.ver or 0)
+  local key = tostring(fixed and fixed.built) .. ":" .. tostring(L and L.ver or 0)
   if view and viewKey == key then return view end
-  local hasApp = app and app.recipes and next(app.recipes)
+  local hasFixed = fixed and fixed.recipes and next(fixed.recipes)
   local hasLearned = L and next(L.recipes)
-  if not hasApp and not hasLearned then view, viewKey = nil, key; return nil end
-  local v = { recipes = {}, items = {}, makes = {}, built = key, legend = app and app.legend }
-  if hasApp then
-    for k, r in pairs(app.recipes) do v.recipes[k] = r end
-    for k, i in pairs(app.items or {}) do v.items[k] = i end
-    for k, s in pairs(app.makes or {}) do v.makes[k] = s end
+  if not hasFixed and not hasLearned then view, viewKey = nil, key; return nil end
+  local v = { recipes = {}, items = {}, makes = {}, built = key, legend = fixed and fixed.legend }
+  if hasFixed then
+    for k, r in pairs(fixed.recipes) do v.recipes[k] = r end
+    for k, i in pairs(fixed.items or {}) do v.items[k] = i end
+    for k, s in pairs(fixed.makes or {}) do v.makes[k] = s end
   end
   if hasLearned then
     for k, i in pairs(L.items) do

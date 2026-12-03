@@ -1,4 +1,4 @@
--- Ebonhold Tracker: the Soul Ash achievements page (moved from Ebonhold Planner) and the settings.
+-- Ebonhold Tracker: the Soul Ash achievements page and the settings.
 local ADDON, ns = ...
 local C = setmetatable({}, { __index = function(_, k) return ns.C[k] end })
 
@@ -85,9 +85,8 @@ ns.pages.ach = function(sub)
   local st = ns.AshStatus()
   if not st then
     ns.Row("Soul Ash achievements", { header = true })
-    for _, l in ipairs({ "The list of Soul Ash achievements comes from the Project Ebonhold player guide.",
-                         "In Ebonhold DB press 'Send to the Tracker' (Settings > Ebonhold Tracker) - it reads",
-                         "the guide and gives the list to this addon. Then /reload." }) do
+    for _, l in ipairs({ "The list of Soul Ash achievements (GuideData.lua) is missing from this addon's folder.",
+                         "Copy the addon again from the download, then /reload." }) do
       ns.Row(l, { color = C.muted })
     end
     return

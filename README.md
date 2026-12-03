@@ -29,7 +29,6 @@ Each folder is one addon; take only the ones you want, plus what it needs (see "
 | **EB_DragonUISettings** - DragonUI Settings | `/duo` | The full DragonUI options panel, adapted to the copy of DragonUI built into Ebonhold's client | - |
 | **Auctionator** - Ebonhold edition | `/atr` | Auctionator 2.6.8 (3.3.5 Fixed) changed for Ebonhold: full scan read like Auctioneer's, prices by item id and affix, item level range in Advanced Search, Sell page in two boxes | - |
 | **Auc-Util-Ebonhold** | `/aucebon` | Auctioneer module: prices per Torment version and affix in tooltips, an Ebonhold search window and searcher. Retired in favour of the Auctionator edition; kept for Auctioneer users | Auctioneer (Auc-Advanced) |
-| **EbonholdCollector** (+ `EbonholdCollector_Data1`) | `/ebdb` | Read-only: collects what the game shows (items after a patch, trainers, professions, vendors, boss health and buffs) for the Ebonhold DB desktop app; its item list (`ItemIDs.lua`) is filled by the app | The Ebonhold DB app to use what it collects |
 
 "ProjectEbonhold" in an addon's list of requirements is the server's own interface, which every Ebonhold
 client has.
@@ -37,7 +36,7 @@ client has.
 ## Licenses and credits
 
 - The Ebonhold addons written for this collection (EBTracker, EBInventory, EBCardPicker, EBToolbox, EB_BagsterPlus,
-  Auc-Util-Ebonhold, EbonholdCollector) are under the **GNU GPL v3** (`LICENSE`).
+  Auc-Util-Ebonhold) are under the **GNU GPL v3** (`LICENSE`).
 - **Auctionator** was written by **Zirco**, with the 3.3.5 "Fixed" backport by its community maintainers; this
   folder is a modified version of it and stays theirs. The original was shared without a license file; credit
   to them is kept in the addon (`## Author: Zirco`). If the original authors ask, it will be taken down.

@@ -1,5 +1,5 @@
 -- Ebonhold Tracker: the window. Top bar (title, character, quick buttons), main tabs,
--- sub tabs and a scrolling main area. Same look as Ebonhold Planner.
+-- sub tabs and a scrolling main area.
 local ADDON, ns = ...
 
 local C = {

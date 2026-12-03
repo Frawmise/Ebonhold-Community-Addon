@@ -1,7 +1,7 @@
 -- Ebonhold Tracker: the road to each raid legendary. Raid bosses drop Relic Fragments; enough of them fold
 -- into a Relic, and the Relic with the boss's Essence becomes the legendary. Marks of Torment raise a
 -- legendary (or a tier set piece) to a Torment bracket at the Enchanted Anvil.
--- Which fragments, how many, which essence: from TrackerData.lua (Ebonhold DB writes it from its database).
+-- Which fragments, how many, which essence: from TrackerData.lua (fixed data in this folder).
 -- What you hold: Ebonhold Inventory (every character's bags, bank, Extended and Warband Bank) when it is
 -- installed, otherwise this character's bags and bank.
 local ADDON, ns = ...
@@ -70,7 +70,7 @@ ns.pages.legend = function()
   local L = data and data.legend
   if not L then
     ns.Row("Legendaries", { header = true })
-    ns.Row("The legendary list comes from Ebonhold DB: press 'Send to the Tracker' there (Settings), then /reload.",
+    ns.Row("The legendary list (TrackerData.lua) is missing from this addon's folder: copy the addon again, then /reload.",
       { color = C.muted, size = 11, wrap = true })
     return
   end

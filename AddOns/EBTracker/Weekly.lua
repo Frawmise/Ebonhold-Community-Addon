@@ -1,5 +1,5 @@
--- Ebonhold Tracker: the Hero's Call Board contracts and the Death Contracts of every character (moved here from
--- Ebonhold Planner's Alts page): one character at a time, or the weeklies of all of them. What it shows is what Ebonhold's own interface is told by the server:
+-- Ebonhold Tracker: the Hero's Call Board contracts and the Death Contracts of every character:
+-- one character at a time, or the weeklies of all of them. What it shows is what Ebonhold's own interface is told by the server:
 --   weeklies and dailies  - ProjectEbonhold.Callboard.board (filled when the Call Board data comes)
 --   Death Contracts       - ProjectEbonhold.Contracts (filled when you talk to a Spirit Healer)
 -- The profession contracts of the board are kept too: the Recipes tab says how many more times this week a
@@ -469,9 +469,7 @@ ashTick:SetScript("OnUpdate", function(self, el)
   pcall(ns.CollectUnbanked)
 end)
 
--- (Ebonhold Planner's Alts page shows these too: only here when the Planner isn't installed)
 local function unbankedRows(list)
-  if IsAddOnLoaded and IsAddOnLoaded("EBPlanner") then return end
   local any = false
   for _, e in ipairs(list) do if e.c.unbanked then any = true end end
   if not any then return end
