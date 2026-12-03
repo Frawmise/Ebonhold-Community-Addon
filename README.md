@@ -23,12 +23,10 @@ Each folder is one addon; take only the ones you want, plus what it needs (see "
 |---|---|---|---|
 | **EBTracker** - Ebonhold Tracker | `/ebt` | For farming builds: recipe pins with the materials you hold on every character and where vendors sell them; recipes learned from your profession windows and trainers; Call Board profession contracts; affix hunt list and Affix Book; legendary progress; raid bosses looted per character; weeklies and Death Contracts per character; Soul Ash achievements; item tooltip lines | Optional: EBInventory |
 | **EBInventory** - Ebonhold Inventory | - | Remembers what every character of your account holds (worn, bags, bank, Extended Bank, Warband Bank, and what is soulbound). Other addons can ask it: `EBInventory.Count(itemId)`, `EBInventory.CountFor(itemId, character)` | - |
-| **EBPlanner** - Ebonhold Planner | `/ebp` | Gear builds per slot (worn / owned / where to get it) with gems, enchants and glyphs checked; Echo wishlist; loot log; Soul Ashes and Shards per character. Builds come as codes from the Ebonhold DB desktop app | Optional: EBInventory |
 | **EBCardPicker** - Card Picker | `/cards` | Picks your loot cards (boss loot, gear caches) by your own priorities - missing affix, upgrades, Marks of Torment, legendary pieces - and says why | - |
 | **EBToolbox** - Toolbox | `/ebtb` | A small, movable box of buttons for the Toolbelt tools you own (Bank, Mailbox, Vendor, Anvil ...) and your filled Waystones | - |
 | **EB_BagsterPlus** - Bagster Plus | `/ebbag`, `/ebbank` | Extras for DragonUI's Bagster bags: stacks shown as one icon, automatic groups in bags and bank, a packed view of the Extended and Warband Bank | - |
 | **EB_DragonUISettings** - DragonUI Settings | `/duo` | The full DragonUI options panel, adapted to the copy of DragonUI built into Ebonhold's client | - |
-| **EB_AnvilGuard** - Anvil Guard | - | Stops a client crash: hovering "Upgrade to Phase N" at the Enchanted Anvil crashed the game when the upgraded item wasn't known yet. Only that tooltip line is skipped | - |
 | **Auctionator** - Ebonhold edition | `/atr` | Auctionator 2.6.8 (3.3.5 Fixed) changed for Ebonhold: full scan read like Auctioneer's, prices by item id and affix, item level range in Advanced Search, Sell page in two boxes | - |
 | **Auc-Util-Ebonhold** | `/aucebon` | Auctioneer module: prices per Torment version and affix in tooltips, an Ebonhold search window and searcher. Retired in favour of the Auctionator edition; kept for Auctioneer users | Auctioneer (Auc-Advanced) |
 | **EbonholdCollector** (+ `EbonholdCollector_Data1`) | `/ebdb` | Read-only: collects what the game shows (items after a patch, trainers, professions, vendors, boss health and buffs) for the Ebonhold DB desktop app; its item list (`ItemIDs.lua`) is filled by the app | The Ebonhold DB app to use what it collects |
@@ -36,13 +34,10 @@ Each folder is one addon; take only the ones you want, plus what it needs (see "
 "ProjectEbonhold" in an addon's list of requirements is the server's own interface, which every Ebonhold
 client has.
 
-The Ebonhold DB desktop app that works with the Planner and the Collector is a separate project:
-<https://github.com/Frawmise/EB-Planner>.
-
 ## Licenses and credits
 
-- The Ebonhold addons written for this collection (EBTracker, EBInventory, EBPlanner, EBCardPicker, EBToolbox,
-  EB_BagsterPlus, EB_AnvilGuard, Auc-Util-Ebonhold, EbonholdCollector) are under the **GNU GPL v3** (`LICENSE`).
+- The Ebonhold addons written for this collection (EBTracker, EBInventory, EBCardPicker, EBToolbox, EB_BagsterPlus,
+  Auc-Util-Ebonhold, EbonholdCollector) are under the **GNU GPL v3** (`LICENSE`).
 - **Auctionator** was written by **Zirco**, with the 3.3.5 "Fixed" backport by its community maintainers; this
   folder is a modified version of it and stays theirs. The original was shared without a license file; credit
   to them is kept in the addon (`## Author: Zirco`). If the original authors ask, it will be taken down.
