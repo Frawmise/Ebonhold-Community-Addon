@@ -1,0 +1,9 @@
+## Interface: 30300
+## Title: Ebonhold Inventory
+## Notes: Remembers what every character of your account holds - bags, worn gear, bank, Extended Bank and Warband Bank - and what is soulbound. For Ebonhold Planner, Ebonhold Tracker and Ebonhold DB.
+## Author: Ebonhold Suite
+## Version: 1.0.0
+## OptionalDeps: ProjectEbonhold
+## SavedVariables: EBInventoryDB
+
+Inventory.lua

@@ -1,0 +1,40 @@
+## Interface: 30300
+## Title: |cff1784d1DragonUI|r |cffffffffSettings|r (Ebonhold)
+## Notes: The full DragonUI settings panel for Project Ebonhold's built-in DragonUI. /duo
+## Author: NeticSoul (DragonUI_Options, MIT) - adapted for Ebonhold's embedded copy
+## Version: 3.0-eb1
+## Dependencies: ProjectEbonhold
+## SavedVariables: EBDUISettingsBackup
+
+libs\LibStub\LibStub.lua
+libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
+libs\AceGUI-3.0\AceGUI-3.0.xml
+libs\AceConfig-3.0\AceConfig-3.0.xml
+
+Locales\Load_Locales.xml
+
+safety.lua
+core.lua
+
+panel\widget_rowlist.lua
+panel\controls.lua
+version_filter.lua
+panel\panel.lua
+panel\tab_general.lua
+panel\tab_modules.lua
+panel\tab_actionbars.lua
+panel\tab_additionalbars.lua
+panel\tab_xprepbars.lua
+panel\tab_unitframes.lua
+panel\tab_nameplates.lua
+panel\tab_castbars.lua
+panel\tab_minimap.lua
+panel\tab_micromenu.lua
+panel\tab_questtracker.lua
+panel\tab_enhancements.lua
+panel\tab_panels.lua
+panel\tab_auras.lua
+panel\tab_bags.lua
+panel\tab_chat.lua
+panel\tab_profiles.lua
+panel\search.lua

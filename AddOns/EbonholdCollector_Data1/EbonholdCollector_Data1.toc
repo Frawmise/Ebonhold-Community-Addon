@@ -1,0 +1,5 @@
+## Interface: 30300
+## Title: Ebonhold Collector (data 1)
+## Notes: Storage for Ebonhold Collector - keeps each save file small enough for the game to load. No code.
+## Version: 1.5
+## SavedVariables: EbonholdCollectorData1

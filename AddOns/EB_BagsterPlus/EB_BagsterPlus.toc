@@ -1,0 +1,10 @@
+## Interface: 30300
+## Title: Ebonhold Bagster Plus
+## Notes: Extras for DragonUI's Bagster (Project Ebonhold): stacks as one icon, automatic groups in bags and bank (/ebbag), and a packed view of the Extended and Warband Bank (/ebbank).
+## Version: 1.5
+## Dependencies: ProjectEbonhold
+## SavedVariables: EBBagsterPlusDB, EBBankCompactDB, EBBagsterInvDB
+## X-Note: EBBagsterInvDB is only kept so Ebonhold Inventory can move it over once; drop it in a later version.
+
+EB_BagsterPlus.lua
+BankCompact.lua

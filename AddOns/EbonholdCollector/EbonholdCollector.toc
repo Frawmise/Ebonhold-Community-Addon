@@ -1,0 +1,8 @@
+## Interface: 30300
+## Title: Ebonhold Collector
+## Notes: Fills the gaps in the website's data for Ebonhold DB while you play: what the game shows for items (after a patch), trainers, professions, vendors, boss health and buffs. Minimap icon or /ebdb. Read-only.
+## Version: 1.9.0
+## OptionalDeps: ProjectEbonhold, EbonholdCollector_Data1, EbonholdCollector_Data2, EbonholdCollector_Data3, EbonholdCollector_Data4
+## SavedVariables: EbonholdCollectorDB
+ItemIDs.lua
+EbonholdCollector.lua

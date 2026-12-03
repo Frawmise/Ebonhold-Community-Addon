@@ -1,0 +1,11 @@
+## Interface: 30300
+## Title: Auctioneer Revisited |cff774422(Ebonhold)
+## Notes: Project Ebonhold for Auctioneer: prices per Torment version and affix (plain / any affix / this affix) in tooltips, an Ebonhold search window (tick affixes, grouped results) and an "Ebonhold" searcher. /aucebon
+## Version: 1.3.4
+## Author: Ebonhold Suite
+## Dependencies: Auc-Advanced
+## SavedVariables: AucEbonholdData, AucEbonholdWindowDB
+
+Ebonhold.lua
+Searcher.lua
+Window.lua

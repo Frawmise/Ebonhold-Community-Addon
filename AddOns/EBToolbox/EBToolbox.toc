@@ -1,0 +1,9 @@
+## Interface: 30300
+## Title: Ebonhold Toolbox
+## Notes: A small box of buttons for the Toolbelt tools you own (Bank, Mailbox, Vendor, Anvil ...) and your filled Waystones. /ebtb
+## Author: Ebonhold Suite
+## Version: 1.0.1
+## Dependencies: ProjectEbonhold
+## SavedVariables: EBToolboxDB
+
+Toolbox.lua

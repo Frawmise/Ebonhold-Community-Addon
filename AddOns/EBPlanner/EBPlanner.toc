@@ -1,0 +1,15 @@
+## Interface: 30300
+## Title: Ebonhold Planner
+## Notes: Your Ebonhold DB builds in game (paste a build code): gear with gems and enchants, Echo wishlist, loot log, and the Soul Ashes on each character. Copies what you wear as a code for Ebonhold DB. /ebp
+## Author: Ebonhold Suite
+## Version: 2.0.0
+## OptionalDeps: EBInventory
+## SavedVariables: EBPlannerDB
+
+Core.lua
+Collect.lua
+UI.lua
+Pages.lua
+Builds.lua
+PlanPages.lua
+Alts.lua

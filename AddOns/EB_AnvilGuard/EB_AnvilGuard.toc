@@ -1,0 +1,6 @@
+## Interface: 30300
+## Title: EB Anvil Guard
+## Notes: Stops the Enchanted Anvil's "Upgrade to ..." tooltip from crashing the game when the upgraded item is not loaded yet.
+## Version: 1.0.0
+## OptionalDeps: ProjectEbonhold
+AnvilGuard.lua

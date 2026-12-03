@@ -1,0 +1,10 @@
+## Interface: 30300
+## Title: Ebonhold Card Picker
+## Notes: Picks your loot cards (boss loot, gear caches) by your own priorities: missing affix, upgrades, Marks of Torment, legendary pieces... and says why. /cards
+## Author: Ebonhold Suite
+## Version: 1.2.1
+## Dependencies: ProjectEbonhold
+## SavedVariables: EBCardPickerDB
+
+Core.lua
+Options.lua
