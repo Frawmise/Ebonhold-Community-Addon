@@ -13,7 +13,7 @@
 -- is only read by Layout); after it, the real table is put back, the extra stack buttons are hidden and the first
 -- one shows the total. ItemSlot.SetCount is hooked so a refresh of one slot keeps the total. Nothing is moved in
 -- the bags and nothing is sent anywhere. /ebbag stacks | bank | bags
--- 4. A Group / Ungroup button above the bag window switches the sections and the stacks-as-one-icon together.
+-- 4. Above the bag and bank windows, the same buttons as on the Warband Bank: Bags / Packed, Groups: on/off, N free.
 
 local ADDON = ...
 EBBagsterPlusDB = EBBagsterPlusDB or {}
@@ -143,7 +143,9 @@ relayoutTimer:SetScript("OnUpdate", function(t)
 end)
 local function relayoutSoon(f) relayoutTimer.target = f; relayoutTimer:Show() end
 
-local function GroupedLayout(self)
+-- flat: Packed with Groups off - one block without titles, the items in bag order and every free slot after them
+-- (so selling from the middle leaves no holes).
+local function GroupedLayout(self, flat)
   local width, height = self:GetWidth(), self:GetHeight()
   if not width or width <= 0 or height <= 0 then return end
   local mod = DragonUI.BagsterModule
@@ -162,7 +164,7 @@ local function GroupedLayout(self)
         if item then
           local link = bankItemLink(self, bag, slot)
           local id = link and tonumber(link:match("item:(%d+)"))
-          local sec = id and sectionOf(id) or "Free"
+          local sec = flat and (id and "_all" or "_free") or (id and sectionOf(id) or "Free")
           if not by[sec] then by[sec] = {}; order[#order + 1] = sec end
           table.insert(by[sec], item)
         end
@@ -170,11 +172,16 @@ local function GroupedLayout(self)
     end
   end
   if self._ebHead then for _, h in ipairs(self._ebHead) do h:Hide() end end   -- nothing stale from the last view
+  if flat then
+    local all = by["_all"] or {}
+    for _, it in ipairs(by["_free"] or {}) do all[#all + 1] = it end
+    by, order = { _all = all }, (#all > 0) and { "_all" } or {}
+  end
   if #order == 0 then return end
   local rank = {}
   for i, s0 in ipairs(ORDER) do rank[s0] = i end
   table.sort(order, function(a, b) return (rank[a] or 99) < (rank[b] or 99) end)
-  local HEAD, GAP = 14, 10
+  local HEAD, GAP = flat and 0 or 14, 10
   -- free slots: one empty slot stands for all of them, with the count on it (AdiBags-style)
   local freeList = by["Free"]
   if freeList and #freeList > 1 then
@@ -188,7 +195,7 @@ local function GroupedLayout(self)
     if not h then h = self:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall"); self._ebHead[i] = h end
     local cnt = (sec == "Free" and freeList) and #freeList or #by[sec]
     h:SetText(("%s |cff888888(%d)|r"):format(sec, cnt))
-    headW[sec] = (h:GetStringWidth() or 0) + 6
+    headW[sec] = flat and 0 or ((h:GetStringWidth() or 0) + 6)
   end
   -- AdiBags-style shelves: small sections sit side by side, a section wider than the window wraps.
   local function plan(scale)
@@ -247,7 +254,8 @@ local function GroupedLayout(self)
     local h = self._ebHead[i]
     h:ClearAllPoints(); h:SetPoint("TOPLEFT", self, "TOPLEFT", b.x + 2, -b.y)
     local cnt = (b.sec == "Free" and freeList) and #freeList or #by[b.sec]
-    h:SetText(("%s |cff888888(%d)|r"):format(b.sec, cnt)); h:Show()
+    h:SetText(("%s |cff888888(%d)|r"):format(b.sec, cnt))
+    if flat then h:Hide() else h:Show() end
     for j, button in ipairs(by[b.sec]) do
       local c, r = (j - 1) % b.cols, math.floor((j - 1) / b.cols)
       button:ClearAllPoints()
@@ -379,33 +387,64 @@ local function hookSlots()
   end)
 end
 
--- ---------------------------------------------------------------- Group / Ungroup button on the bag window
--- Just above the window's top-right corner (so it covers none of Bagster's own buttons). Ungroup: the sections
--- and the stacks-as-one-icon both off, every real stack in its own slot; Group: both back on. Remembered.
+-- ---------------------------------------------------------------- the button row, as on the Warband Bank
+-- Just above the window's top-left, the same three as Bank Compact's on the Extended / Warband Bank:
+--   Bags / Packed   Packed: identical stacks as one icon; Bags: Bagster's own layout, every stack in its slot
+--   Groups: on/off  the sections (this window's own setting: bags and bank apart); only in the packed view
+--   N free          free slots of this window's bags
 local relayoutAll
-local function grouped() return DB.bagGroups ~= false or DB.stacks ~= false end
-local function ensureGroupButton(win)
-  if not win or win.isBank or rawget(win, "_ebGroupBtn") then return end
-  local b = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
-  b:SetWidth(76); b:SetHeight(20)
-  b:SetPoint("BOTTOMRIGHT", win, "TOPRIGHT", -4, 2)
-  local function label() b:SetText(grouped() and "Ungroup" or "Group") end
-  b:SetScript("OnShow", label)
-  b:SetScript("OnClick", function()
-    local on = not grouped()
-    DB.bagGroups, DB.stacks = on, on
-    label()
+local function packed() return DB.stacks ~= false end
+local function groupsOn(win) if win.isBank then return DB.bankGroups ~= false end return DB.bagGroups ~= false end
+
+local function freeSlots(win)
+  local n, first, last = 0, 0, NUM_BAG_SLOTS or 4
+  if win.isBank then
+    n = (GetContainerNumFreeSlots(-1) or 0)
+    first, last = (NUM_BAG_SLOTS or 4) + 1, (NUM_BAG_SLOTS or 4) + (NUM_BANKBAGSLOTS or 7)
+  end
+  for b = first, last do n = n + (GetContainerNumFreeSlots(b) or 0) end
+  return n
+end
+
+local function updateRow(win)
+  local row = rawget(win, "_ebRow")
+  if not row then return end
+  row.pack:SetText(packed() and "Bags" or "Packed")
+  row.groups:SetText(groupsOn(win) and "Groups: on" or "Groups: off")
+  if packed() then row.groups:Show() else row.groups:Hide() end
+  row.free:ClearAllPoints()
+  row.free:SetPoint("LEFT", packed() and row.groups or row.pack, "RIGHT", 8, 0)
+  row.free:SetText(("%d free"):format(freeSlots(win)))
+end
+
+local function tip(btn, text)
+  btn:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_TOP"); GameTooltip:AddLine(text(), 1, 1, 1, true); GameTooltip:Show()
+  end)
+  btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
+local function ensureRow(win)
+  if not win then return end
+  if rawget(win, "_ebRow") then updateRow(win) return end
+  local row = {}
+  row.pack = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
+  row.pack:SetWidth(64); row.pack:SetHeight(20)
+  row.pack:SetPoint("BOTTOMLEFT", win, "TOPLEFT", 70, -2)
+  row.pack:SetScript("OnClick", function() DB.stacks = not packed(); if relayoutAll then relayoutAll() end end)
+  tip(row.pack, function() return packed() and "Bags: every stack in its own slot, no sections" or "Packed: identical stacks as one icon" end)
+  row.groups = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
+  row.groups:SetWidth(86); row.groups:SetHeight(20)
+  row.groups:SetPoint("LEFT", row.pack, "RIGHT", 4, 0)
+  row.groups:SetScript("OnClick", function()
+    if win.isBank then DB.bankGroups = not groupsOn(win) else DB.bagGroups = not groupsOn(win) end
     if relayoutAll then relayoutAll() end
   end)
-  b:SetScript("OnEnter", function(self)
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:AddLine(grouped() and "Ungroup: every stack in its own slot, no sections"
-      or "Group: sections and identical stacks as one icon", 1, 1, 1, true)
-    GameTooltip:Show()
-  end)
-  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  label()
-  rawset(win, "_ebGroupBtn", b)
+  tip(row.groups, function() return groupsOn(win) and "Groups off: one grid, no sections" or "Groups on: sections (Herbs, Gems, Cloth...)" end)
+  row.free = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  rawset(win, "_ebRow", row)
+  win:HookScript("OnShow", function() updateRow(win) end)
+  updateRow(win)
 end
 
 local function hookBagster()
@@ -432,10 +471,10 @@ local function hookBagster()
       if ok then self.items, groups = merged, g end
     end
     local p = self:GetParent()
-    pcall(ensureGroupButton, p)
+    pcall(ensureRow, p)
     local done = false
-    if p and ((p.isBank and DB.bankGroups ~= false) or (not p.isBank and DB.bagGroups ~= false)) then
-      done = pcall(GroupedLayout, self)
+    if p and DB.stacks ~= false then
+      done = pcall(GroupedLayout, self, not groupsOn(p))
     end
     if not done then
       if self._ebHead then for _, h in ipairs(self._ebHead) do h:Hide() end end
@@ -474,7 +513,8 @@ bagTimer:SetScript("OnUpdate", function(self, el)
 end)
 f:SetScript("OnEvent", function(_, event)
   if (event == "BAG_UPDATE" or event == "PLAYERBANKSLOTS_CHANGED") then
-    if DB.stacks ~= false then bagTimer.t = 0; bagTimer:Show() end
+    if DB.stacks ~= false then bagTimer.t = 0; bagTimer:Show()
+    else for i = 1, 6 do local fr = _G["DragonUI_BagsterFrame" .. i]; if fr and fr:IsShown() then updateRow(fr) end end end
     return
   end
   if event == "PLAYER_LOGIN" then
@@ -511,6 +551,7 @@ function relayoutAll()
     if fr and fr.itemFrame then
       if DB.stacks == false then for _, it in pairs(fr.itemFrame.items or {}) do if type(it) == "table" then it:Show() end end end
       if fr:IsShown() and fr.itemFrame.Layout then pcall(fr.itemFrame.Layout, fr.itemFrame) end
+      updateRow(fr)
     end
   end
 end
@@ -525,8 +566,7 @@ SlashCmdList["EBBAGSTERPLUS"] = function(msg)
   relayoutAll()
   for i = 1, 6 do
     local fr = _G["DragonUI_BagsterFrame" .. i]
-    local btn = fr and rawget(fr, "_ebGroupBtn")
-    if btn then btn:SetText(grouped() and "Ungroup" or "Group") end
+    if fr then updateRow(fr) end
   end
   print(("|cff9be29bBagster Plus:|r stacks as one icon %s, groups in the bank %s, in the bags %s  (/ebbag stacks, /ebbag bank, /ebbag bags)")
     :format(DB.stacks == false and "off" or "on", DB.bankGroups == false and "off" or "on", DB.bagGroups == false and "off" or "on"))

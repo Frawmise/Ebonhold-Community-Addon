@@ -2,8 +2,6 @@
 -- one character at a time, or the weeklies of all of them. What it shows is what Ebonhold's own interface is told by the server:
 --   weeklies and dailies  - ProjectEbonhold.Callboard.board (filled when the Call Board data comes)
 --   Death Contracts       - ProjectEbonhold.Contracts (filled when you talk to a Spirit Healer)
--- The profession contracts of the board are kept too: the Recipes tab says how many more times this week a
--- contract asks for a pinned recipe.
 local ADDON, ns = ...
 local C = setmetatable({}, { __index = function(_, k) return ns.C[k] end })
 
@@ -11,7 +9,7 @@ local PREFIX, ID_CONTRACTS = "AAM0x9", "1237"
 
 -- ---------------------------------------------------------------- collecting
 -- Everything here is saved at level 80 only (below it the offers change with every level, so nothing stays
--- comparable); the profession contracts are saved at any level (they don't depend on it).
+-- comparable).
 local function at80() return (UnitLevel("player") or 0) >= 80 end
 
 function ns.CollectContracts()
@@ -48,15 +46,6 @@ function ns.CollectCallboard()
   local dIn, wIn = 0, 0
   if cb.GetResetTimers then dIn, wIn = cb.GetResetTimers() end
   local now = time()
-  -- profession contracts (category 4), any level: what they ask for and how often it can still be claimed
-  local prof = {}
-  for _, q in ipairs(b.quests) do
-    if q.category == 4 then
-      prof[#prof + 1] = { id = q.questId, title = q.title, objectives = q.objectives, description = q.description,
-                          done = q.done, max = q.max, state = q.state, cadence = q.cadence, ashes = q.ashes, shards = q.shards }
-    end
-  end
-  c.profession = { list = prof, seen = now, reset = now + (wIn or 0), dailyReset = now + (dIn or 0) }
   if (wIn or 0) > 0 then ns.SetWeeklyReset(now + wIn) end
   if not at80() then return end
   -- Dungeon and Raid contracts (categories 1 and 2), daily and weekly
@@ -76,21 +65,6 @@ function ns.CollectCallboard()
   c.callboard = { weekly = week, quests = quests, daily = day, dailyReset = now + (dIn or 0), weeklyReset = now + (wIn or 0), seen = now }
 end
 
--- The live board of this character (for the Recipes tab): its profession contracts
-function ns.ProfessionContracts()
-  local c = ns.db and ns.db.chars[ns.charKey]
-  local p = c and c.profession
-  if not p then return {} end
-  if p.reset and time() > p.reset then return {} end      -- a new week: the old ones are gone
-  -- the dailies change every day: after the daily reset only the weekly contracts are still the same
-  if p.dailyReset and time() > p.dailyReset then
-    local keep = {}
-    for _, q in ipairs(p.list or {}) do if q.cadence ~= 0 then keep[#keep + 1] = q end end
-    return keep
-  end
-  return p.list or {}
-end
-
 local later = CreateFrame("Frame"); later:Hide()
 later:SetScript("OnUpdate", function(self, el)
   self.t = (self.t or 0) + el
@@ -98,7 +72,7 @@ later:SetScript("OnUpdate", function(self, el)
   self.t = 0; self:Hide()
   if not ns.db then return end
   pcall(ns.CollectContracts); pcall(ns.CollectCallboard)
-  if ns.frame and ns.frame:IsShown() and (ns.db.settings.tab == "week" or ns.db.settings.tab == "craft") then ns.Render() end
+  if ns.frame and ns.frame:IsShown() and ns.db.settings.tab == "week" then ns.Render() end
 end)
 local function soon() later.t = 0; later:Show() end
 
@@ -169,8 +143,8 @@ end)
 
 -- ---------------------------------------------------------------- one character
 -- Pick a character of this account: its Death Contracts (bonus and hourglass), the raid weeklies with what it
--- already looted in each raid (a forgotten quest doesn't stop the loot), the dungeon dailies and weeklies, and
--- the profession dailies and weeklies.
+-- already looted in each raid (a forgotten quest doesn't stop the loot), and the dungeon dailies and weeklies.
+-- (Profession contracts: Ebonhold's own Call Board tracks them.)
 local function clock(sec)
   sec = math.max(0, math.floor(sec + 0.5))
   local h, m, s = math.floor(sec / 3600), math.floor((sec % 3600) / 60), sec % 60
@@ -396,16 +370,6 @@ local function callboard(e)
     questGroup("dungeons:w", "Weekly", w, cb.weeklyReset)
     if #d + #w == 0 then ns.Row("None on the board.", { indent = 12, size = 11, color = C.muted }) end
   end
-  ns.Gap(4)
-  local p = c.profession
-  if not fold("profs", "Professions", { header = true, size = 12, right = p and ("|cff8c8c99%s|r"):format(ns.Ago(p.seen)) or "" }) then return end
-  if not p then ns.Row("Open the Call Board once on this character.", { indent = 12, size = 11, color = C.muted }) return end
-  local d, w, o = {}, {}, {}
-  for _, q in ipairs(p.list or {}) do table.insert(q.cadence == 0 and d or q.cadence == 1 and w or o, q) end
-  questGroup("profs:d", "Daily", d, p.dailyReset)
-  questGroup("profs:w", "Weekly", w, p.reset)
-  questGroup("profs:o", "Other", o, nil)
-  if #d + #w + #o == 0 then ns.Row("None on the board.", { indent = 12, size = 11, color = C.muted }) end
 end
 
 -- The character shown on Weeklies > Character: the one being played, until another is chosen from the menu

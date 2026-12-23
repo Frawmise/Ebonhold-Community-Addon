@@ -9,11 +9,11 @@ local C = {
   gold = { 1.0, 0.82, 0.30 }, ice = { 0.55, 0.82, 1.0 }, ember = { 1.0, 0.55, 0.30 },
 }
 -- each main tab has its own colour (tab, headers and bars on that page)
-local TAB_COLOR = { ach = { 1.00, 0.78, 0.30, 1 }, week = { 1.00, 0.55, 0.45, 1 }, affix = { 0.70, 0.50, 1.00, 1 },
-                    raid = { 0.40, 0.75, 1.00, 1 }, craft = { 0.45, 0.90, 0.45, 1 },
+local TAB_COLOR = { ach = { 1.00, 0.78, 0.30, 1 }, week = { 1.00, 0.55, 0.45, 1 },
+                    raid = { 0.40, 0.75, 1.00, 1 },
                     settings = { 0.62, 0.45, 1.00, 1 } }
 ns.TAB_COLOR = TAB_COLOR
-function ns.PageColor() return TAB_COLOR[ns.db and ns.db.settings.tab or "craft"] or C.accent end
+function ns.PageColor() return TAB_COLOR[ns.db and ns.db.settings.tab or "week"] or C.accent end
 -- progress colour: red -> yellow -> green
 function ns.ProgressColor(f, a)
   f = math.max(0, math.min(1, f or 0))
@@ -64,8 +64,6 @@ ns.Button = button
 -- ---------------------------------------------------------------- the window
 
 local TABS = {
-  { key = "craft", label = "Recipes", subs = { { "pins", "Pinned" }, { "find", "Find a recipe" } } },
-  { key = "affix", label = "Affixes", subs = { { "hunt", "Hunt list" }, { "book", "Affix Book" }, { "bags", "In your bags" } } },
   { key = "raid", label = "Raids", subs = {} },
   { key = "week", label = "Weeklies", subs = { { "char", function() return ns.WeekCharLabel() end,
       menu = function(btn) ns.WeekCharMenu(btn) end, tip = "Right-click to choose a character" }, { "weekly", "All characters" } } },
@@ -172,8 +170,9 @@ end
 
 function ns.Show(tab, sub)
   local s = ns.db.settings
-  s.tab = tab or s.tab or "craft"
-  local def = tabDef(s.tab) or TABS[1]
+  s.tab = tab or s.tab or "week"
+  if not tabDef(s.tab) then s.tab = TABS[1].key end
+  local def = tabDef(s.tab)
   if sub then s.sub[s.tab] = sub end
   if not s.sub[s.tab] and def.subs[1] then s.sub[s.tab] = def.subs[1][1] end
   for key, b in pairs(ns.tabButtons) do b:SetActive(key == s.tab) end
@@ -270,7 +269,7 @@ local function getRow()
   end
   r.plus = step(">"); r.plus:SetPoint("RIGHT", -4, 0)
   r.minus = step("<")
-  -- a number or text box (pins: how many to craft; the recipe search)
+  -- a number or text box
   local eb = CreateFrame("EditBox", nil, r)
   eb:SetAutoFocus(false)
   eb:SetFontObject(ChatFontNormal)
@@ -287,7 +286,7 @@ local function getRow()
   eb:SetScript("OnEditFocusGained", function(self) self:SetBackdropBorderColor(unpack(C.accent)) end)
   eb:Hide()
   r.input = eb
-  -- a small labelled button (Pin, Unpin)
+  -- a small labelled button
   r.btn = button(r, "", 50, 18)
   r.btn:Hide()
   -- the little X in the corner (remove a pin)
@@ -508,7 +507,6 @@ function ns.SetupMinimap()
     GameTooltip:AddLine("Ebonhold Tracker")
     local a = ns.db.account.ash
     if a then GameTooltip:AddLine(("Soul Ash from achievements: +%d%% of +%d%%"):format(a.total, a.max), 1, 1, 1) end
-    if ns.PinSummary then local done, n = ns.PinSummary(); if n > 0 then GameTooltip:AddLine(("Pinned recipes: %d of %d done"):format(done, n), 1, 1, 1) end end
     GameTooltip:AddLine("Left-click: open / close", 0.6, 0.6, 0.6)
     GameTooltip:AddLine("Right-click: settings · drag: move", 0.6, 0.6, 0.6)
     GameTooltip:Show()

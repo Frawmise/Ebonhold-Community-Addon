@@ -8,7 +8,9 @@
 --   * contents: read from the same server packet their window gets (hooksecurefunc on ExtBank_OnPacket)
 --   * clicks, drags, right-click withdraw, picking: our buttons use THEIR cell scripts (they only read
 --     self.bag / self.slot), so every move still goes through their own code
---   * their scroll list is hidden while the packed view is on, and comes back with the "Bags" button.
+--   * their scroll list is hidden while the packed view is on, and comes back with the "Bags" button;
+--   * in the packed view their bag bar and Cost / Purchase line are hidden too, and the sections sit side by
+--     side like the bag window's, so the window's space holds the items (/ebbank bar keeps the bag bar).
 -- If their window changes so that something needed is missing, the addon stays off.
 
 local ADDON = ...
@@ -262,25 +264,36 @@ function Render()
 
   local needle = searchText()
   local pick = rawget(_G, "ExtBank") and ExtBank.pickSrc
-  local y, n, nh = 0, 0, 0
+  -- groups flow side by side like the bag window's: a group as wide as its items (or its title), the next one
+  -- beside it when it fits in the row, else on a new row; a group with more items than a row is full width
+  local fullW = cols * PITCH
+  local x, y, rowH, n, nh = 0, 0, 0, 0, 0
   for _, g in ipairs(groups) do
     local sec, list, isFree = g[1], g[2], g[3]
+    local gcols = math.max(1, math.min(#list, cols))
+    local grows = math.max(1, math.ceil(#list / gcols))
+    local gw, h = gcols * PITCH, nil
     if sec then
       nh = nh + 1
-      local h = header(nh)
+      h = header(nh)
       h.section = sec
-      h:ClearAllPoints(); h:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -y); h:SetWidth(cols * PITCH)
       h.text:SetText(("%s |cff888888(%d)|r"):format(sec, #list))
       h.text:SetTextColor(highlight == sec and 1 or 1, highlight == sec and 0.82 or 0.82, highlight == sec and 0.2 or 0.4)
+      gw = math.min(fullW, math.max(gw, math.ceil((h.text:GetStringWidth() or 0) + 6)))
+    end
+    if x > 0 and x + gw > fullW then y = y + rowH; x, rowH = 0, 0 end
+    local top = y
+    if h then
+      h:ClearAllPoints(); h:SetPoint("TOPLEFT", child, "TOPLEFT", x, -top); h:SetWidth(gw)
       h:Show()
-      y = y + SECT_H
+      top = top + SECT_H
     end
     for i, e in ipairs(list) do
       n = n + 1
       local btn = pool[n] or newButton(n)
-      local c = (i - 1) % cols
-      local r = math.floor((i - 1) / cols)
-      btn:ClearAllPoints(); btn:SetPoint("TOPLEFT", child, "TOPLEFT", c * PITCH, -(y + r * PITCH))
+      local c = (i - 1) % gcols
+      local r = math.floor((i - 1) / gcols)
+      btn:ClearAllPoints(); btn:SetPoint("TOPLEFT", child, "TOPLEFT", x + c * PITCH, -(top + r * PITCH))
       btn.bag, btn.slot = e[1], e[2]
       local d = e[3]
       btn.glow:Hide(); btn.pick:Hide()
@@ -305,18 +318,73 @@ function Render()
       end
       btn:Show()
     end
-    y = y + math.max(1, math.ceil(#list / cols)) * PITCH + (sec and 4 or 0)
+    rowH = math.max(rowH, (top - y) + grows * PITCH + (sec and 4 or 0))
+    x = x + gw + (sec and math.floor(PITCH / 2) or 0)
   end
+  y = y + rowH
   for i = n + 1, #pool do pool[i]:Hide() end
   for i = nh + 1, #headers do headers[i]:Hide() end
   child:SetWidth(cols * PITCH); child:SetHeight(math.max(1, y))
   if freeText then freeText:SetText(("%d free"):format(#free)) end
 end
 
+-- ---------------------------------------------------------------- the bag bar, hidden in the packed view
+-- In the packed view the bag slots under the list, their page arrows and the Cost / Purchase line are hidden, and
+-- the view grows down to the Warband gold line (or the bottom bar). "Bags" brings their own layout back, bag bar
+-- included, for buying or changing bags. Not while the Warband Bank is still locked, or before the first bag
+-- slot is bought: then Purchase / Unlock is what the window is for.
+local function barParts()
+  local frame, buy = _G.ExtBankFrame, _G.ExtBankPurchaseButton
+  local parts = {}
+  for i = 1, 200 do
+    local b = _G["ExtBankBagSlot" .. i]
+    if not b then break end
+    parts[#parts + 1] = b
+  end
+  if buy then parts[#parts + 1] = buy end
+  local _, _, _, _, buyY = buy and buy:GetPoint(1)
+  for _, k in ipairs({ frame:GetChildren() }) do      -- the page arrows have no name: scroll-arrow buttons of the window
+    local tex = not k:GetName() and k.GetNormalTexture and k:GetNormalTexture()
+    local path = tex and tex:GetTexture()
+    if path and path:find("UI%-ScrollBar%-Scroll") then parts[#parts + 1] = k end
+  end
+  for _, r in ipairs({ frame:GetRegions() }) do       -- the Cost line has no name: the text on Purchase's line
+    if r.GetText and r:GetNumPoints() > 0 then
+      local _, rel, _, x, y = r:GetPoint(1)
+      if rel == frame and buyY and y and math.abs(y - (buyY - 5)) < 1 and x and x < 60 then parts[#parts + 1] = r end
+    end
+  end
+  return parts
+end
+
+local function packBar()
+  local frame, theirs = _G.ExtBankFrame, _G.ExtBankScrollFrame
+  if not (view and frame and theirs and frame:IsShown()) then return end
+  local slot1, gold = _G.ExtBankBagSlot1, _G.ExtBankWarbandWithdrawButton
+  local locked = current == 1 and not (gold and gold:IsShown())
+  view:ClearAllPoints()
+  view:SetPoint("TOPLEFT", theirs, "TOPLEFT", 0, 0)
+  if not DB.on or DB.bagBar or locked or not (slot1 and slot1:IsShown()) then
+    view:SetPoint("BOTTOMRIGHT", theirs, "BOTTOMRIGHT", 0, 0)
+    return
+  end
+  for _, part in ipairs(barParts()) do part:Hide() end
+  local top, bottom = theirs:GetTop(), (gold and gold:IsShown()) and (gold:GetTop() + 6) or (frame:GetBottom() + 34)
+  if not (top and bottom) or top - bottom < 3 * PITCH then
+    view:SetPoint("BOTTOMRIGHT", theirs, "BOTTOMRIGHT", 0, 0)
+    return
+  end
+  view:SetWidth(theirs:GetWidth()); view:SetHeight(top - bottom)
+end
+
 local function apply()
   local theirs = _G.ExtBankScrollFrame
   if not (theirs and view) then return end
-  if DB.on then theirs:Hide(); view:Show(); Render() else view:Hide(); theirs:Show(); HideCatTabs() end
+  if DB.on then theirs:Hide(); view:Show(); packBar(); Render()
+  else
+    view:Hide(); theirs:Show(); HideCatTabs()
+    if type(rawget(_G, "ExtBank_Redraw")) == "function" then pcall(ExtBank_Redraw) end   -- their bag bar back
+  end
   toggleBtn:SetText(DB.on and "Bags" or "Packed")
   modeBtn:SetText(DB.sections and "Groups: on" or "Groups: off")
   if DB.on then modeBtn:Show() else modeBtn:Hide() end
@@ -345,6 +413,9 @@ local function build()
   local box = _G.ExtBankSearchBox
   if box then box:HookScript("OnTextChanged", function() Render() end) end
   frame:HookScript("OnShow", function() apply() end)
+  if type(rawget(_G, "ExtBank_Redraw")) == "function" then
+    hooksecurefunc("ExtBank_Redraw", function() if DB.on and view and view:IsShown() then packBar(); Render() end end)
+  end
   apply()
 end
 
@@ -376,8 +447,10 @@ SlashCmdList["EBBANKCOMPACT"] = function(msg)
   if msg == "groups" then DB.sections = not DB.sections
   elseif msg == "stacks" then DB.stacks = DB.stacks == false
   elseif msg == "free" then DB.showFree = DB.showFree == false
+  elseif msg == "bar" then DB.bagBar = not DB.bagBar or nil
   else DB.on = not DB.on end
   apply()
-  print(("|cff9be29bBank Compact:|r packed %s, groups %s, stacks as one icon %s, free slots %s  (/ebbank, /ebbank groups, /ebbank stacks, /ebbank free)")
-    :format(DB.on and "on" or "off", DB.sections and "on" or "off", DB.stacks == false and "off" or "on", DB.showFree == false and "hidden" or "shown"))
+  if not DB.on or DB.bagBar then if type(rawget(_G, "ExtBank_Redraw")) == "function" then pcall(ExtBank_Redraw) end end
+  print(("|cff9be29bBank Compact:|r packed %s, groups %s, stacks as one icon %s, free slots %s, bag bar in the packed view %s  (/ebbank, /ebbank groups, /ebbank stacks, /ebbank free, /ebbank bar)")
+    :format(DB.on and "on" or "off", DB.sections and "on" or "off", DB.stacks == false and "off" or "on", DB.showFree == false and "hidden" or "shown", DB.bagBar and "shown" or "hidden"))
 end

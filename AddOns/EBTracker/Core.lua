@@ -1,19 +1,30 @@
 -- Ebonhold Tracker: core - saved data, settings, events, and the Soul Ash achievement calculations.
--- For players who know what they want to build and farm for it: recipes to craft with the materials
--- for them, the affixes still to learn, raid bosses still to loot this week on each
--- character, the Call Board weeklies and Death Contracts, and the Soul Ash achievements.
+-- Raid bosses still to loot this week on each character, the Call Board weeklies and Death Contracts, and the
+-- Soul Ash achievements. (The recipe, affix and profession contract pages and the item tooltip lines were dropped
+-- in 1.6.0: Ebonhold's own interface tracks those now.)
 -- Read-only towards the game: it reads what Ebonhold's own interface is told, and never acts for you.
 local ADDON, ns = ...
-ns.VERSION = "1.5.0"
+ns.VERSION = "1.6.0"
 
 local DEFAULTS = {
   settings = {
     scale = 1.0, locked = false, minimap = true, minimapAngle = 245,
-    chat = true,
-    tab = "craft", sub = {}, raidWarn = true, tooltip = true, affixLine = "both",
+    tab = "week", sub = {}, raidWarn = true,
   },
-  chars = {}, account = {}, history = {}, pins = {}, wanted = {}, open = {},
+  chars = {}, account = {}, history = {}, open = {},
 }
+
+-- What the recipe, affix and profession pages and the tooltip lines saved (before 1.6.0): cleared once.
+local DROPPED = { "pins", "wanted", "learned", "vendors", "view" }
+local DROPPED_SETTINGS = { "chat", "tooltip", "affixLine" }
+local DROPPED_CHAR = { "known", "scanned", "profession" }
+local function dropOld(db)
+  for _, k in ipairs(DROPPED) do db[k] = nil end
+  for _, k in ipairs(DROPPED_SETTINGS) do db.settings[k] = nil end
+  for _, c in pairs(db.chars) do for _, k in ipairs(DROPPED_CHAR) do c[k] = nil end end
+  if db.settings.tab == "craft" or db.settings.tab == "affix" then db.settings.tab = "week" end
+  db.settings.sub.craft, db.settings.sub.affix = nil, nil
+end
 
 local function fill(dst, src)
   for k, v in pairs(src) do
@@ -30,6 +41,7 @@ function ns.Init()
   ns.LoadGuide()
   EBTrackerDB = EBTrackerDB or {}
   fill(EBTrackerDB, DEFAULTS)
+  dropOld(EBTrackerDB)
   ns.db = EBTrackerDB
   ns.charKey = UnitName("player") .. " - " .. (GetRealmName() or "?")
   local c = ns.db.chars[ns.charKey] or {}
@@ -72,7 +84,7 @@ end
 -- newest of its saved parts). Older than a week: its numbers are not shown, only its name with a "?".
 function ns.CharSeen(c)
   local t = c.seen or 0
-  for _, k in ipairs({ "raids", "callboard", "contracts", "profession" }) do
+  for _, k in ipairs({ "raids", "callboard", "contracts" }) do
     local v = c[k] and c[k].seen
     if v and v > t then t = v end
   end
@@ -304,7 +316,6 @@ SLASH_EBTRACKER1, SLASH_EBTRACKER2 = "/ebt", "/ebtracker"
 SlashCmdList["EBTRACKER"] = function(msg)
   msg = (msg or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
   if msg == "debug" then ns.debugOn = not ns.debugOn; print("Ebonhold Tracker debug " .. (ns.debugOn and "on" or "off")) return end
-  local tab = ({ recipes = "craft", pins = "craft", affix = "affix", affixes = "affix",
-                 raid = "raid", raids = "raid", weekly = "week", weeklies = "week", ach = "ach", achievements = "ach" })[msg]
+  local tab = ({ raid = "raid", raids = "raid", weekly = "week", weeklies = "week", ach = "ach", achievements = "ach" })[msg]
   if tab and ns.Show then ns.Show(tab) elseif ns.Toggle then ns.Toggle() end
 end

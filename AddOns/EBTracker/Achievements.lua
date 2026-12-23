@@ -116,19 +116,8 @@ ns.pages.settings = function()
   local s = ns.db.settings
   ns.Row("Settings", { header = true })
   ns.Gap(4)
-  ns.Row("Recipes", { header = true, size = 12 })
-  toggle("Chat note when a pin is done", "chat", nil, "A short line in chat when you have crafted as many as a pinned recipe asks for.")
+  ns.Row("Raids", { header = true, size = 12 })
   toggle("Warn when entering a raid whose weekly isn't taken", "raidWarn", nil, "Raid warning text, a chat line and a sound, once per raid each session.")
-  toggle("Item tooltip lines", "tooltip", nil,
-    "A few lines under an item's tooltip: what it is, which professions use it, who sells it, and how many your pins and the Call Board need.")
-  local AL = { both = "Known and unknown", unknown = "Only unknown", off = "Off" }
-  local ALN = { both = "unknown", unknown = "off", off = "both" }
-  ns.Row("Affix line in item tooltips", { right = AL[s.affixLine or "both"], rightColor = C.text,
-    onClick = function() s.affixLine = ALN[s.affixLine or "both"]; ns.Render() end,
-    tooltip = function(tt)
-      tt:AddLine("Affix line in item tooltips", 1, 1, 1)
-      tt:AddLine("On gear with an affix: green when you know it, red when you don't (needs the Enchanted Anvil opened once). Click to switch: known and unknown / only unknown / off.", 0.8, 0.8, 0.8, true)
-    end })
   ns.Gap(6)
   ns.Row("Window", { header = true, size = 12 })
   stepper("Window scale", ("%d%%"):format(math.floor((s.scale or 1) * 100 + 0.5)), function(d)
@@ -138,5 +127,5 @@ ns.pages.settings = function()
   toggle("Lock window position", "locked")
   toggle("Minimap button", "minimap", function(on) if on then ns.minimapButton:Show() else ns.minimapButton:Hide() end end)
   ns.Gap(10)
-  ns.Row(("Ebonhold Tracker %s  ·  /ebt opens this window  ·  /ebt recipes, affixes, raids, weeklies, ach"):format(ns.VERSION), { color = C.muted, size = 11, wrap = true })
+  ns.Row(("Ebonhold Tracker %s  ·  /ebt opens this window  ·  /ebt raids, weeklies, ach"):format(ns.VERSION), { color = C.muted, size = 11, wrap = true })
 end
